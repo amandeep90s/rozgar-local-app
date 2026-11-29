@@ -106,7 +106,7 @@ async function upsertJob(tx, employerId, categoryId, locationId, input) {
   for (const skillSlug of skillSlugs) {
     const skill = await tx.skill.findUnique({ where: { slug: skillSlug }, select: { id: true } });
     if (!skill)
-      throw new Error(`Missing master-data skill "${skillSlug}". Run pnpm db:seed first.`);
+      throw new Error(`Missing master-data skill "${skillSlug}". Run pnpm db:seed-demo-data.`);
     await tx.jobSkill.upsert({
       where: { jobId_skillId: { jobId: job.id, skillId: skill.id } },
       create: { jobId: job.id, skillId: skill.id },
@@ -255,9 +255,7 @@ try {
         ),
       );
       if (!retail || !warehouse || !delivery || !hospitality) {
-        throw new Error(
-          'Missing master-data categories. Run pnpm db:seed before seeding demo data.',
-        );
+        throw new Error('Missing master-data categories. Run pnpm db:seed-demo-data.');
       }
 
       const admin = users.admin;
@@ -459,7 +457,7 @@ try {
         for (const [index, slug] of skillSlugs.entries()) {
           const skill = await tx.skill.findUnique({ where: { slug }, select: { id: true } });
           if (!skill)
-            throw new Error(`Missing master-data skill "${slug}". Run pnpm db:seed first.`);
+            throw new Error(`Missing master-data skill "${slug}". Run pnpm db:seed-demo-data.`);
           await tx.seekerSkill.upsert({
             where: { seekerProfileId_skillId: { seekerProfileId: profile.id, skillId: skill.id } },
             create: { seekerProfileId: profile.id, skillId: skill.id, experienceYears: index + 1 },
@@ -742,7 +740,6 @@ try {
   console.log(
     'The review-stage employer and second seeker use plus-address email aliases and the password of their corresponding base account.',
   );
-  console.log('Run pnpm db:seed first if master-data categories or skills are missing.');
 } catch (error) {
   console.error('Demo data seeding failed:', error);
   process.exitCode = 1;
