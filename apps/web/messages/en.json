@@ -417,6 +417,8 @@
     "verificationSubmitted": "Verification submitted for review.",
     "removeDocument": "Delete document",
     "documentRemoved": "Document deleted from private storage. Upload acceptable business evidence if needed.",
+    "documents": "Submitted documents",
+    "noDocuments": "No documents were submitted.",
     "save": "Save changes",
     "saving": "Saving...",
     "saved": "Changes saved.",

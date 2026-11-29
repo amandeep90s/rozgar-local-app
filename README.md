@@ -42,6 +42,25 @@ The shared contracts and database packages are built before application
 development, builds, and checks. The database package generates Prisma Client
 as part of its build. Restart `pnpm dev` after changing a shared contract.
 
+## Demo data
+
+After configuring `DATABASE_URL`, `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`,
+`SEED_EMPLOYER_EMAIL` / `SEED_EMPLOYER_PASSWORD`, and
+`SEED_JOB_SEEKER_EMAIL` / `SEED_JOB_SEEKER_PASSWORD` in the root `.env`, run:
+
+```sh
+pnpm db:seed
+pnpm db:seed-demo-data
+```
+
+The first command seeds job categories and skills. The second creates or
+updates the three configured accounts plus a review-stage employer and a
+second seeker. The additional accounts use plus-address email aliases and the
+password of their corresponding configured account. It also seeds completed
+profiles, jobs across moderation/publication states, applications, saved jobs,
+notifications, and reports. The seeder is safe to rerun and writes only demo
+records associated with those accounts.
+
 Authentication requires a migrated database and `DATABASE_URL`, `WEB_BASE_URL`,
 `AUTH_MAIL_FROM`, `RESEND_API_KEY`, `AUTH_JWT_SECRET` and `AUTH_PROXY_SECRET` in
 the API environment. Set the same `AUTH_PROXY_SECRET` in the web server
