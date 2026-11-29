@@ -215,26 +215,26 @@ export async function PublicJobSearch({
                 <li key={job.id}>
                   <Link
                     href={`/jobs/${job.id}`}
-                    className="group flex h-full flex-col rounded-3xl border border-auth-border/80 bg-auth-surface p-5 shadow-sm shadow-auth-foreground/2.5 transition duration-200 hover:-translate-y-0.5 hover:border-auth-primary/30 hover:shadow-xl hover:shadow-auth-primary/[0.07] sm:p-6"
+                    className="group flex h-full flex-col rounded-2xl border border-auth-border/80 bg-auth-surface p-4 shadow-sm shadow-auth-foreground/2.5 transition duration-200 hover:-translate-y-0.5 hover:border-auth-primary/30 hover:shadow-xl hover:shadow-auth-primary/[0.07] sm:p-5"
                   >
-                    <div className="flex items-start gap-4">
-                      <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-auth-primary/12 to-auth-primary/5 text-auth-primary ring-1 ring-auth-primary/10">
-                        <Building2 className="size-5" aria-hidden="true" />
+                    <div className="flex items-start gap-3">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-auth-primary/12 to-auth-primary/5 text-auth-primary ring-1 ring-auth-primary/10">
+                        <Building2 className="size-[1.125rem]" aria-hidden="true" />
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           {job.category && (
-                            <span className="rounded-full bg-auth-primary/7 px-2.5 py-1 text-[0.68rem] font-semibold text-auth-primary">
+                            <span className="rounded-full bg-auth-primary/7 px-2.5 py-1 text-xs font-semibold text-auth-primary">
                               {job.category.name}
                             </span>
                           )}
                           {job.isUrgent && (
-                            <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-[0.68rem] font-semibold text-amber-800 dark:text-amber-200">
+                            <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:text-amber-200">
                               {t('urgent')}
                             </span>
                           )}
                         </div>
-                        <h3 className="mt-2 text-lg leading-snug font-semibold tracking-tight text-auth-foreground transition-colors group-hover:text-auth-primary sm:text-xl">
+                        <h3 className="mt-1.5 text-lg leading-snug font-semibold tracking-tight text-auth-foreground transition-colors group-hover:text-auth-primary">
                           {job.title}
                         </h3>
                         <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-auth-muted">
@@ -247,18 +247,20 @@ export async function PublicJobSearch({
                           )}
                         </p>
                       </div>
-                      <ArrowRight
-                        className="mt-1 size-4 shrink-0 text-auth-muted transition-all group-hover:translate-x-1 group-hover:text-auth-primary"
-                        aria-hidden="true"
-                      />
+                      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border border-auth-border/80 text-auth-muted transition-all group-hover:translate-x-0.5 group-hover:border-auth-primary/25 group-hover:bg-auth-primary/5 group-hover:text-auth-primary">
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                      </span>
                     </div>
 
-                    <p className="mt-5 flex items-center gap-2 text-sm text-auth-muted">
-                      <MapPin className="size-4 shrink-0 text-auth-primary" aria-hidden="true" />
-                      {[job.cityName, job.stateName].filter(Boolean).join(', ') ||
-                        t('locationUnspecified')}
+                    <p className="mt-3 line-clamp-2 text-sm leading-6 text-auth-muted">
+                      {job.description}
                     </p>
-                    <div className="mt-4 flex flex-wrap gap-2">
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <span className="flex items-center gap-1.5 pr-1 text-sm text-auth-muted">
+                        <MapPin className="size-4 shrink-0 text-auth-primary" aria-hidden="true" />
+                        {[job.cityName, job.stateName].filter(Boolean).join(', ') ||
+                          t('locationUnspecified')}
+                      </span>
                       <span className="rounded-lg border border-auth-border bg-auth-canvas/60 px-2.5 py-1.5 text-xs font-medium text-auth-muted">
                         {t(`employmentTypes.${job.employmentType}`)}
                       </span>
@@ -266,16 +268,21 @@ export async function PublicJobSearch({
                         {detailT(`workModes.${job.workMode}`)}
                       </span>
                     </div>
-                    <div className="mt-auto flex items-end justify-between gap-3 border-t border-auth-border/70 pt-4">
-                      <div>
-                        <p className="text-[0.68rem] font-semibold tracking-wide text-auth-muted uppercase">
-                          {detailT('salary')}
-                        </p>
-                        <p className="mt-1 text-sm font-semibold text-auth-foreground">{salary}</p>
+                    <div className="mt-auto pt-4">
+                      <div className="flex items-center justify-between gap-3 border-t border-auth-border/70 pt-3.5">
+                        <div>
+                          <p className="text-[0.68rem] font-semibold tracking-wide text-auth-muted uppercase">
+                            {detailT('salary')}
+                          </p>
+                          <p className="mt-0.5 text-sm font-semibold text-auth-foreground">
+                            {salary}
+                          </p>
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-auth-primary/5 px-3 py-2 text-xs font-semibold text-auth-primary transition-colors group-hover:bg-auth-primary/10">
+                          {t('viewDetails')}
+                          <ArrowRight className="size-3.5" aria-hidden="true" />
+                        </span>
                       </div>
-                      <span className="text-xs font-semibold text-auth-primary">
-                        {t('viewDetails')}
-                      </span>
                     </div>
                   </Link>
                 </li>

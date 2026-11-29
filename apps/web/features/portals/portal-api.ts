@@ -16,10 +16,13 @@ import {
   jobSeekerProfileUpdateSchema,
   jobSeekerSkillsResponseSchema,
   jobSeekerSkillsQuerySchema,
+  savedJobsQuerySchema,
   applicationResponseSchema,
   applicationPageQuerySchema,
   seekerApplicationListResponseSchema,
   employerApplicationListResponseSchema,
+  savedJobListResponseSchema,
+  savedJobStateSchema,
   type EmployerProfileUpdate,
   type JobSeekerProfileUpdate,
   type JobSeekerSkillsQuery,
@@ -28,6 +31,7 @@ import {
   type EmployerJobsQuery,
   type CreateApplication,
   type UpdateApplicationStatus,
+  type SavedJobsQuery,
 } from '@repo/contracts';
 import { authApiFetch } from '@/lib/auth-api';
 import { accessCookie } from '@/features/auth/session-cookies';
@@ -48,6 +52,7 @@ async function request<T extends z.ZodType>(
   init: RequestInit = {},
   jobs = false,
   applications = false,
+  savedJobs = false,
 ) {
   const token = (await cookies()).get(accessCookie)?.value;
   if (!token) throw new PortalApiError(401, 'Your session has expired. Sign in again.');
@@ -61,37 +66,47 @@ async function request<T extends z.ZodType>(
     throw new PortalApiError(0, 'The service is temporarily unavailable. Please try again.');
   }
   if (!response.ok) {
-    const message = applications
+    const message = savedJobs
       ? response.status === 401
         ? 'Your session has expired. Sign in again.'
         : response.status === 403
-          ? 'A job seeker or employer account is required for this action.'
+          ? 'A job seeker account is required for this action.'
           : response.status === 404
-            ? 'The job or application could not be found.'
+            ? 'The job could not be found.'
             : response.status === 409
-              ? 'The application already exists or this action is no longer available.'
-              : response.status === 400
-                ? 'Complete your job seeker profile and check the application details.'
-                : 'The application service is temporarily unavailable.'
-      : jobs
+              ? 'This job is no longer available to save.'
+              : 'Saved jobs are temporarily unavailable. Please try again.'
+      : applications
         ? response.status === 401
           ? 'Your session has expired. Sign in again.'
           : response.status === 403
-            ? 'You are not allowed to perform this action.'
+            ? 'A job seeker or employer account is required for this action.'
             : response.status === 404
-              ? 'Job not found.'
+              ? 'The job or application could not be found.'
               : response.status === 409
-                ? 'The job has changed or cannot be updated in its current state.'
+                ? 'The application already exists or this action is no longer available.'
                 : response.status === 400
-                  ? 'Check the job details and expiry date.'
-                  : 'The service is temporarily unavailable. Please try again.'
-        : response.status === 401
-          ? 'Your session has expired. Sign in again.'
-          : response.status === 403
-            ? 'This workspace is not available for your account.'
-            : response.status === 400 || response.status === 409
-              ? 'Check the submitted information. Business identity changes are restricted after verification submission.'
-              : 'The service is temporarily unavailable. Please try again.';
+                  ? 'Complete your job seeker profile and check the application details.'
+                  : 'The application service is temporarily unavailable.'
+        : jobs
+          ? response.status === 401
+            ? 'Your session has expired. Sign in again.'
+            : response.status === 403
+              ? 'You are not allowed to perform this action.'
+              : response.status === 404
+                ? 'Job not found.'
+                : response.status === 409
+                  ? 'The job has changed or cannot be updated in its current state.'
+                  : response.status === 400
+                    ? 'Check the job details and expiry date.'
+                    : 'The service is temporarily unavailable. Please try again.'
+          : response.status === 401
+            ? 'Your session has expired. Sign in again.'
+            : response.status === 403
+              ? 'This workspace is not available for your account.'
+              : response.status === 400 || response.status === 409
+                ? 'Check the submitted information. Business identity changes are restricted after verification submission.'
+                : 'The service is temporarily unavailable. Please try again.';
     throw new PortalApiError(response.status, message);
   }
   let payload: unknown;
@@ -225,6 +240,48 @@ export const updateEmployerApplicationStatus = (id: string, body: UpdateApplicat
       body: JSON.stringify(body),
     },
     true,
+    true,
+  );
+export const listJobSeekerSavedJobs = (input: SavedJobsQuery = { page: 1, pageSize: 20 }) => {
+  const query = savedJobsQuerySchema.parse(input);
+  const params = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+  });
+  return request(
+    `/job-seeker/saved-jobs?${params}`,
+    savedJobListResponseSchema,
+    {},
+    false,
+    false,
+    true,
+  );
+};
+export const getJobSeekerSavedJobState = (jobId: string) =>
+  request(
+    `/job-seeker/saved-jobs/${encodeURIComponent(jobId)}`,
+    savedJobStateSchema,
+    {},
+    false,
+    false,
+    true,
+  );
+export const saveJobSeekerJob = (jobId: string) =>
+  request(
+    `/job-seeker/saved-jobs/${encodeURIComponent(jobId)}`,
+    savedJobStateSchema,
+    { method: 'PUT' },
+    false,
+    false,
+    true,
+  );
+export const removeJobSeekerSavedJob = (jobId: string) =>
+  request(
+    `/job-seeker/saved-jobs/${encodeURIComponent(jobId)}`,
+    savedJobStateSchema,
+    { method: 'DELETE' },
+    false,
+    false,
     true,
   );
 export const listJobSeekerSkills = (input: JobSeekerSkillsQuery) => {

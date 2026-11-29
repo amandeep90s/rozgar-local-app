@@ -7,10 +7,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
-import { employerJobCreateSchema, type EmployerJobResponse } from '@repo/contracts';
+import {
+  employerJobCreateSchema,
+  type EmployerJobResponse,
+  type JobSeekerSkillsResponse,
+} from '@repo/contracts';
 import { BriefcaseBusiness } from 'lucide-react';
 import { FormInput } from '@/components/form/form-input';
 import { FormCombobox } from '@/components/form/form-combobox';
+import type { FormOption } from '@/components/form/form-field';
 import { FormSwitch } from '@/components/form/form-switch';
 import { FormTextarea } from '@/components/form/form-textarea';
 import { Button } from '@/components/ui/button';
@@ -26,14 +31,21 @@ import {
 } from '../job-form-schema';
 import { ProfileCard } from './profile-card';
 import { ProfileLocationFields } from './profile-location-fields';
+import { EmployerJobSkills } from './employer-job-skills';
 import { JobError } from './job-error';
 
 export function EmployerJobForm({
   job,
+  categories,
+  initialSkills,
+  selectedSkills = [],
   ownerId,
   onDirtyChange,
 }: {
   job?: EmployerJobResponse;
+  categories: Array<{ id: string; name: string; slug: string }>;
+  initialSkills: JobSeekerSkillsResponse;
+  selectedSkills?: JobSeekerSkillsResponse['items'];
   ownerId: string;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
@@ -57,6 +69,17 @@ export function EmployerJobForm({
     const translate = t as (key: string) => string;
     return values.map((value) => ({ value, label: translate(`${prefix}.${value}`) }));
   };
+  const categoryOptions: FormOption[] = [
+    { value: '', label: t('noCategory') },
+    ...categories.map((category) => ({ value: category.id, label: category.name })),
+  ];
+  if (job?.categoryId && !categories.some((category) => category.id === job.categoryId)) {
+    categoryOptions.push({
+      value: job.categoryId,
+      label: t('unavailableCategory'),
+      disabled: true,
+    });
+  }
   const formatError = (message: string) => {
     switch (message) {
       case 'invalidMoney':
@@ -218,6 +241,25 @@ export function EmployerJobForm({
             label={t('urgent')}
             disabled={busy || !editable}
             orientation="horizontal"
+          />
+        </fieldset>
+      </ProfileCard>
+      <ProfileCard title={t('categorySkills')} description={t('categorySkillsHint')}>
+        <fieldset disabled={busy || !editable} className="grid gap-5">
+          <FormCombobox
+            control={form.control}
+            name="categoryId"
+            label={t('category')}
+            placeholder={common('select')}
+            readOnly={!editable || busy}
+            emptyMessage={common('noMatchingOptions')}
+            options={categoryOptions}
+          />
+          <EmployerJobSkills
+            control={form.control}
+            initialData={initialSkills}
+            selectedSkills={selectedSkills}
+            disabled={busy || !editable}
           />
         </fieldset>
       </ProfileCard>

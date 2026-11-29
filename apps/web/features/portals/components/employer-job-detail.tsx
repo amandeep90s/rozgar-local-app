@@ -4,11 +4,16 @@ import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import type { JobSeekerSkillsResponse } from '@repo/contracts';
 import { ArrowLeft, BriefcaseBusiness, MapPin, RotateCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
-import { getEmployerJobAction, transitionEmployerJobAction } from '../portal-actions';
+import {
+  getEmployerJobAction,
+  listPublicSkillsAction,
+  transitionEmployerJobAction,
+} from '../portal-actions';
 import { runPortalAction } from '../portal-client';
 import { EmployerJobForm } from './employer-job-form';
 import { JobError } from './job-error';
@@ -17,10 +22,14 @@ export function EmployerJobDetail({
   id,
   ownerId,
   verified,
+  categories,
+  initialSkills,
 }: {
   id: string;
   ownerId: string;
   verified: boolean;
+  categories: Array<{ id: string; name: string; slug: string }>;
+  initialSkills: JobSeekerSkillsResponse;
 }) {
   const t = useTranslations('Portal.jobsPage');
   const client = useQueryClient();
@@ -34,6 +43,21 @@ export function EmployerJobDetail({
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  const jobSkillIds = query.data?.skillIds ?? [];
+  const selectedSkillsQuery = useQuery({
+    queryKey: ['portal', 'employer-job-selected-skills', ownerId, id, jobSkillIds],
+    queryFn: () =>
+      runPortalAction(() =>
+        listPublicSkillsAction({
+          skillIds: jobSkillIds.join(','),
+          page: 1,
+          pageSize: Math.max(jobSkillIds.length, 1),
+        }),
+      ),
+    enabled: jobSkillIds.length > 0,
+    retry: false,
+    staleTime: 30_000,
+  });
   const mutation = useMutation({
     mutationFn: (action: 'publish' | 'pause') =>
       runPortalAction(() => transitionEmployerJobAction(id, action)),
@@ -43,7 +67,11 @@ export function EmployerJobDetail({
       toast.add({ title: t('saved'), type: 'success' });
     },
   });
-  if (query.isPending || query.isFetching)
+  if (
+    query.isPending ||
+    query.isFetching ||
+    (jobSkillIds.length > 0 && selectedSkillsQuery.isPending)
+  )
     return (
       <div
         role="status"
@@ -56,6 +84,14 @@ export function EmployerJobDetail({
       </div>
     );
   if (query.isError) return <JobError error={query.error} retry={() => void query.refetch()} />;
+  if (selectedSkillsQuery.isError) {
+    return (
+      <JobError
+        error={selectedSkillsQuery.error}
+        retry={() => void selectedSkillsQuery.refetch()}
+      />
+    );
+  }
   const job = query.data;
   const canPublish = job.status === 'DRAFT' || job.status === 'PAUSED';
   const canPause = job.status === 'PUBLISHED';
@@ -158,6 +194,9 @@ export function EmployerJobDetail({
         key={`${job.id}-${job.updatedAt}`}
         job={job}
         ownerId={ownerId}
+        categories={categories}
+        initialSkills={initialSkills}
+        selectedSkills={selectedSkillsQuery.data?.items ?? []}
         onDirtyChange={onDirtyChange}
       />
     </div>

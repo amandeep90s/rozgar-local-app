@@ -10,6 +10,8 @@ import {
   createApplicationSchema,
   applicationPageQuerySchema,
   updateApplicationStatusSchema,
+  savedJobsQuerySchema,
+  publicSkillsQuerySchema,
 } from '@repo/contracts';
 import { z } from 'zod';
 import { getCurrentUser } from '@/features/auth/current-user';
@@ -35,7 +37,11 @@ import {
   withdrawJobSeekerApplication,
   listEmployerApplications,
   updateEmployerApplicationStatus,
+  listJobSeekerSavedJobs,
+  saveJobSeekerJob,
+  removeJobSeekerSavedJob,
 } from './portal-api';
+import { listPublicSkills } from '@/features/jobs/public-jobs-api';
 
 export type PortalActionResult<T> =
   { ok: true; data: T } | { ok: false; message: string; status: number };
@@ -138,6 +144,14 @@ export async function searchSkillsAction(input: unknown) {
   return perform(() => listJobSeekerSkills(query.data));
 }
 
+export async function listPublicSkillsAction(input: unknown) {
+  const query = publicSkillsQuerySchema.safeParse(input);
+  if (!query.success) {
+    return { ok: false as const, status: 400, message: 'Check the skill search parameters.' };
+  }
+  return perform(() => listPublicSkills(query.data));
+}
+
 const invalidJobRequest = { ok: false as const, status: 400, message: 'Check the job details.' };
 
 export async function listEmployerJobsAction(input: unknown) {
@@ -228,6 +242,38 @@ export async function updateEmployerApplicationStatusAction(id: string, input: u
   if (result.ok) {
     revalidatePath('/employer/jobs');
     revalidatePath('/job-seeker/applications');
+  }
+  return result;
+}
+
+export async function listJobSeekerSavedJobsAction(input: unknown) {
+  const parsed = savedJobsQuerySchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false as const, status: 400, message: 'Check the page parameters.' };
+  }
+  return perform(() => listJobSeekerSavedJobs(parsed.data));
+}
+
+export async function saveJobSeekerJobAction(jobId: string) {
+  if (!z.uuid().safeParse(jobId).success) {
+    return { ok: false as const, status: 400, message: 'Invalid job.' };
+  }
+  const result = await perform(() => saveJobSeekerJob(jobId));
+  if (result.ok) {
+    revalidatePath('/job-seeker/saved-jobs');
+    revalidatePath(`/jobs/${jobId}`);
+  }
+  return result;
+}
+
+export async function removeJobSeekerSavedJobAction(jobId: string) {
+  if (!z.uuid().safeParse(jobId).success) {
+    return { ok: false as const, status: 400, message: 'Invalid job.' };
+  }
+  const result = await perform(() => removeJobSeekerSavedJob(jobId));
+  if (result.ok) {
+    revalidatePath('/job-seeker/saved-jobs');
+    revalidatePath(`/jobs/${jobId}`);
   }
   return result;
 }

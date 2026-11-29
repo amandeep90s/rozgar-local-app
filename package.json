@@ -15,6 +15,7 @@
     "db:studio": "turbo run db:studio",
     "db:test": "turbo run db:test",
     "db:seed-users": "pnpm --filter api seed:demo-users",
+    "db:seed-demo-data": "pnpm --filter @repo/db db:seed && pnpm --filter api seed:demo-data",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -24,7 +25,7 @@
   },
   "devDependencies": {
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.2",
+    "lint-staged": "^17.6.3",
     "prettier": "3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "turbo": "^2.11.13",

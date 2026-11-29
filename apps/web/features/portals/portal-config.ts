@@ -4,6 +4,7 @@ import {
   Settings,
   BadgeCheck,
   BriefcaseBusiness,
+  Bookmark,
   Files,
 } from 'lucide-react';
 
@@ -14,6 +15,7 @@ export const portalNavItems = [
   { id: 'profile', label: 'profile', icon: UserRound },
   { id: 'jobs', label: 'jobs', icon: BriefcaseBusiness },
   { id: 'applications', label: 'applications', icon: Files },
+  { id: 'saved-jobs', label: 'savedJobs', icon: Bookmark },
   { id: 'settings', label: 'settings', icon: Settings },
   { id: 'verification', label: 'verification', icon: BadgeCheck },
 ] as const;

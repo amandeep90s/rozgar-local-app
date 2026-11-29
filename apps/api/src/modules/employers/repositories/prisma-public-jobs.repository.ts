@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import type { PublicJob, PublicJobListResponse, PublicJobsQuery } from '@repo/contracts';
+import type {
+  JobSeekerSkillsResponse,
+  PublicJob,
+  PublicJobListResponse,
+  PublicJobsQuery,
+  PublicSkillsQuery,
+} from '@repo/contracts';
 import type { Prisma } from '@repo/db/generated';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import { PublicJobsRepository } from './public-jobs.repository.js';
@@ -172,6 +178,50 @@ export class PrismaPublicJobsRepository implements PublicJobsRepository {
     });
     if (!record) throw new Error('PUBLIC_JOB_NOT_FOUND');
     return toPublicJob(record);
+  }
+
+  async skills(query: PublicSkillsQuery): Promise<JobSeekerSkillsResponse> {
+    if (query.skillIds) {
+      const ids = query.skillIds.split(',');
+      const items = await this.prisma.client.skill.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, name: true },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      });
+      return {
+        items,
+        pageInfo: {
+          page: 1,
+          pageSize: Math.max(ids.length, 1),
+          total: items.length,
+          hasNextPage: false,
+        },
+      };
+    }
+
+    const where: Prisma.SkillWhereInput = {
+      isActive: true,
+      ...(query.search ? { name: { contains: query.search, mode: 'insensitive' } } : {}),
+    };
+    const [items, total] = await Promise.all([
+      this.prisma.client.skill.findMany({
+        where,
+        select: { id: true, name: true },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+      this.prisma.client.skill.count({ where }),
+    ]);
+    return {
+      items,
+      pageInfo: {
+        page: query.page,
+        pageSize: query.pageSize,
+        total,
+        hasNextPage: query.page * query.pageSize < total,
+      },
+    };
   }
 
   async categories(): Promise<{

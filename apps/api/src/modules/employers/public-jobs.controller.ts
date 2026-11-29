@@ -8,7 +8,12 @@ import {
   StandardSchemaValidationPipe,
   UsePipes,
 } from '@nestjs/common';
-import { publicJobsQuerySchema, type PublicJobsQuery } from '@repo/contracts';
+import {
+  publicJobsQuerySchema,
+  publicSkillsQuerySchema,
+  type PublicJobsQuery,
+  type PublicSkillsQuery,
+} from '@repo/contracts';
 import { PublicJobsService } from '@/modules/employers/services/public-jobs.service.js';
 
 @Controller('public')
@@ -32,5 +37,11 @@ export class PublicJobsController {
   @Header('Cache-Control', 'public, max-age=300, stale-while-revalidate=900')
   categories() {
     return this.jobs.categories();
+  }
+
+  @Get('skills')
+  @Header('Cache-Control', 'public, max-age=300, stale-while-revalidate=900')
+  skills(@Query({ schema: publicSkillsQuerySchema }) query: PublicSkillsQuery) {
+    return this.jobs.skills(query);
   }
 }
