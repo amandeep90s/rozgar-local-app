@@ -15,7 +15,7 @@ export function PortalNavigation({ role }: { role: PortalRole }) {
         {portalNavItems
           .filter((item) =>
             role === 'employer'
-              ? item.id !== 'applications'
+              ? item.id !== 'applications' && item.id !== 'saved-jobs'
               : item.id !== 'verification' && item.id !== 'jobs',
           )
           .map(({ id, label, icon: Icon }) => {

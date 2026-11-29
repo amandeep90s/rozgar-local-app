@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { PublicJobsQuery } from '@repo/contracts';
+import type { PublicJobsQuery, PublicSkillsQuery } from '@repo/contracts';
 import { PublicJobsRepository } from '@/modules/employers/repositories/public-jobs.repository.js';
 
 @Injectable()
@@ -22,5 +22,9 @@ export class PublicJobsService {
 
   categories() {
     return this.jobs.categories();
+  }
+
+  skills(query: PublicSkillsQuery) {
+    return this.jobs.skills(query);
   }
 }

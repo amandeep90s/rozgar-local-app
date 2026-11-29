@@ -3,6 +3,7 @@ import {
   employerJobCreateSchema,
   employerJobUpdateSchema,
   publicJobsQuerySchema,
+  publicSkillsQuerySchema,
 } from '@repo/contracts';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import {
@@ -41,6 +42,15 @@ describe('employer job request validation', () => {
         false,
       );
     });
+
+    it('validates paginated skill searches and selected skill IDs', () => {
+      const skillId = '01900000-0000-7000-8000-000000000001';
+      expect(publicSkillsQuerySchema.safeParse({ search: 'cook' }).success).toBe(true);
+      expect(publicSkillsQuerySchema.safeParse({ skillIds: `${skillId},${skillId}` }).success).toBe(
+        false,
+      );
+      expect(publicSkillsQuerySchema.safeParse({ skillIds: 'not-a-uuid' }).success).toBe(false);
+    });
   });
 
   describe('PrismaPublicJobsRepository', () => {
@@ -48,6 +58,7 @@ describe('employer job request validation', () => {
       client: {
         job: { findMany: vi.fn(), count: vi.fn(), findFirst: vi.fn() },
         jobCategory: { findMany: vi.fn() },
+        skill: { findMany: vi.fn(), count: vi.fn() },
       },
     };
     let repository: PrismaPublicJobsRepository;
@@ -56,6 +67,8 @@ describe('employer job request validation', () => {
       vi.resetAllMocks();
       prisma.client.job.findMany.mockResolvedValue([]);
       prisma.client.job.count.mockResolvedValue(0);
+      prisma.client.skill.findMany.mockResolvedValue([]);
+      prisma.client.skill.count.mockResolvedValue(0);
       const module = await Test.createTestingModule({
         providers: [PrismaPublicJobsRepository, { provide: PrismaService, useValue: prisma }],
       }).compile();
@@ -77,6 +90,46 @@ describe('employer job request validation', () => {
       expect(where.AND).toContainEqual({
         OR: [{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }],
       });
+    });
+
+    it('returns paginated active skill options for employer job forms', async () => {
+      prisma.client.skill.findMany.mockResolvedValue([{ id: 'skill-id', name: 'Cooking' }]);
+      prisma.client.skill.count.mockResolvedValue(31);
+
+      const result = await repository.skills({ page: 1, pageSize: 30, search: 'cook' });
+
+      expect(result.items).toEqual([{ id: 'skill-id', name: 'Cooking' }]);
+      expect(result.pageInfo).toEqual({
+        page: 1,
+        pageSize: 30,
+        total: 31,
+        hasNextPage: true,
+      });
+      expect(prisma.client.skill.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { isActive: true, name: { contains: 'cook', mode: 'insensitive' } },
+          skip: 0,
+          take: 30,
+        }),
+      );
+    });
+
+    it('returns selected skill labels when editing a job', async () => {
+      const ids = ['01900000-0000-7000-8000-000000000001', '01900000-0000-7000-8000-000000000002'];
+      prisma.client.skill.findMany.mockResolvedValue([{ id: ids[0], name: 'Cooking' }]);
+
+      const result = await repository.skills({
+        page: 1,
+        pageSize: 2,
+        skillIds: ids.join(','),
+      });
+
+      expect(result.items).toEqual([{ id: ids[0], name: 'Cooking' }]);
+      expect(result.pageInfo.hasNextPage).toBe(false);
+      expect(prisma.client.skill.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: { in: ids } } }),
+      );
+      expect(prisma.client.skill.count).not.toHaveBeenCalled();
     });
 
     it('does not expose private employer contact details', async () => {

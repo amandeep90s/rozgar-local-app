@@ -1,5 +1,24 @@
 import { z } from "zod";
 
+const skillIdsQuerySchema = z
+  .string()
+  .max(1899)
+  .refine((value) => {
+    const ids = value.split(",");
+    return (
+      ids.length <= 50 &&
+      ids.every((id) => z.uuid().safeParse(id).success) &&
+      new Set(ids).size === ids.length
+    );
+  });
+
+export const publicSkillsQuerySchema = z.strictObject({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(30),
+  search: z.string().trim().min(1).max(100).optional(),
+  skillIds: skillIdsQuerySchema.optional(),
+});
+
 export const publicJobsQuerySchema = z
   .strictObject({
     keyword: z.string().trim().max(200).optional(),
@@ -136,5 +155,7 @@ export const publicJobCategoriesResponseSchema = z.strictObject({
 });
 
 export type PublicJobsQuery = z.infer<typeof publicJobsQuerySchema>;
+export type PublicSkillsQuery = z.infer<typeof publicSkillsQuerySchema>;
+export type PublicSkillsQueryInput = z.input<typeof publicSkillsQuerySchema>;
 export type PublicJob = z.infer<typeof publicJobSchema>;
 export type PublicJobListResponse = z.infer<typeof publicJobListResponseSchema>;

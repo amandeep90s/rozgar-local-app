@@ -15,6 +15,8 @@ export const jobFormSchema = z
     title: z.string().trim().min(1, 'requiredField').max(200, 'textTooLong'),
     description: z.string().trim().min(1, 'requiredField').max(10000, 'textTooLong'),
     employmentType: fields.employmentType,
+    categoryId: z.union([z.uuid(), z.literal('')]),
+    skillIds: fields.skillIds.unwrap(),
     workMode: fields.workMode.unwrap(),
     experienceLevel: fields.experienceLevel.unwrap(),
     salaryMin: money,
@@ -62,6 +64,8 @@ export function jobFormDefaults(job?: EmployerJobResponse): JobFormValues {
     title: job?.title ?? '',
     description: job?.description ?? '',
     employmentType: job?.employmentType ?? 'FULL_TIME',
+    categoryId: job?.categoryId ?? '',
+    skillIds: job?.skillIds ?? [],
     workMode: job?.workMode ?? 'ON_SITE',
     experienceLevel: job?.experienceLevel ?? 'NO_EXPERIENCE',
     salaryMin: job?.salaryMin ?? '',
@@ -86,8 +90,10 @@ export function jobFormDefaults(job?: EmployerJobResponse): JobFormValues {
 export function toJobInput(values: JobFormValues) {
   return {
     ...values,
+    categoryId: values.categoryId || null,
     salaryMin: values.salaryMin ? Number(values.salaryMin) : null,
     salaryMax: values.salaryMax ? Number(values.salaryMax) : null,
+    skillIds: values.skillIds,
     openings: Number(values.openings),
     stateName: values.stateName || null,
     cityName: values.cityName || null,
@@ -104,9 +110,11 @@ export function toJobInput(values: JobFormValues) {
 
 export function toJobUpdate(
   values: JobFormValues,
-  dirty: Partial<Record<keyof JobFormValues, boolean>>,
+  dirty: Partial<Record<keyof JobFormValues, unknown>>,
 ) {
   return Object.fromEntries(
-    Object.entries(toJobInput(values)).filter(([name]) => dirty[name as keyof JobFormValues]),
+    Object.entries(toJobInput(values)).filter(([name]) =>
+      Boolean(dirty[name as keyof JobFormValues]),
+    ),
   );
 }

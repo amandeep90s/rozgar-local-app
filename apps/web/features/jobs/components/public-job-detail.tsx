@@ -13,15 +13,18 @@ import {
 } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { ApplyToJob } from './apply-to-job';
+import { SaveJobButton } from './save-job-button';
 
 export async function PublicJobDetail({
   job,
   isJobSeeker,
   isSignedIn,
+  isSaved,
 }: {
   job: PublicJob;
   isJobSeeker: boolean;
   isSignedIn: boolean;
+  isSaved: boolean;
 }) {
   const t = await getTranslations('PublicJobs.detail');
   const employment = t(`employmentTypes.${job.employmentType}`);
@@ -164,9 +167,12 @@ export async function PublicJobDetail({
             {job.category && <Detail label={t('category')} value={job.category.name} />}
           </dl>
           {isJobSeeker ? (
-            <div className="mt-5">
+            <>
+              <div className="mt-5">
+                <SaveJobButton jobId={job.id} initialSaved={isSaved} />
+              </div>
               <ApplyToJob jobId={job.id} />
-            </div>
+            </>
           ) : isSignedIn ? (
             <p className="mt-5 rounded-2xl border border-auth-border bg-auth-canvas/70 p-4 text-center text-sm leading-6 text-auth-muted">
               {t('jobSeekerAccountRequired')}

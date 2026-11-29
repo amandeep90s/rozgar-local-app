@@ -5,7 +5,10 @@ import {
   publicJobListResponseSchema,
   publicJobSchema,
   publicJobsQuerySchema,
+  publicSkillsQuerySchema,
+  jobSeekerSkillsResponseSchema,
   type PublicJobsQuery,
+  type PublicSkillsQueryInput,
 } from '@repo/contracts';
 import { authApiFetch } from '@/lib/auth-api';
 
@@ -68,4 +71,21 @@ export function getPublicJob(id: string) {
 
 export function listPublicJobCategories() {
   return publicRequest('/public/job-categories', publicJobCategoriesResponseSchema);
+}
+
+export function listPublicSkills(input: Partial<PublicSkillsQueryInput> = {}) {
+  const query = publicSkillsQuerySchema.parse({
+    page: 1,
+    pageSize: 30,
+    ...Object.fromEntries(
+      Object.entries(input).filter(([, value]) => value !== undefined && value !== ''),
+    ),
+  });
+  const params = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+  });
+  if (query.search) params.set('search', query.search);
+  if (query.skillIds) params.set('skillIds', query.skillIds);
+  return publicRequest(`/public/skills?${params.toString()}`, jobSeekerSkillsResponseSchema);
 }

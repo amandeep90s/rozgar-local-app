@@ -1,4 +1,24 @@
 {
+  "SavedJobs": {
+    "title": "Saved jobs",
+    "description": "Keep track of local opportunities you want to revisit.",
+    "save": "Save job",
+    "remove": "Remove from saved jobs",
+    "saving": "Updating...",
+    "saveFailed": "This job could not be saved. Please try again.",
+    "removeFailed": "This job could not be removed. Please try again.",
+    "empty": "You have not saved any jobs yet.",
+    "browseJobs": "Browse jobs",
+    "savedAt": "Saved on {date}",
+    "employerFallback": "Verified employer",
+    "locationUnspecified": "Location not specified",
+    "unavailable": "This job is no longer available.",
+    "page": "Page {page} of {totalPages}",
+    "previous": "Previous",
+    "next": "Next",
+    "requestFailed": "Saved jobs could not be loaded. Please try again.",
+    "emptyPage": "There are no saved jobs on this page."
+  },
   "PublicJobs": {
     "search": {
       "navLabel": "Jobs",
@@ -192,6 +212,7 @@
     "noCities": "No cities are available for this state.",
     "jobs": "My jobs",
     "applications": "Application history",
+    "savedJobs": "Saved jobs",
     "jobsPage": {
       "title": "My jobs",
       "listTitle": "Job listings",
@@ -200,7 +221,11 @@
       "createTitle": "Create a job draft",
       "draftHint": "Save a draft first. Verified employers can publish without prior job approval.",
       "requiredHint": "Title, description and employment type are required. Other details are optional.",
-      "categorySkillsUnavailable": "Category and skill selection will be available when their employer lookup APIs are ready.",
+      "categorySkills": "Job category and skills",
+      "categorySkillsHint": "Choose an optional category and up to 50 skills to help job seekers find this role.",
+      "category": "Category",
+      "noCategory": "No category",
+      "unavailableCategory": "Previously selected category (unavailable)",
       "jobDetails": "Job details",
       "jobTitle": "Job title",
       "description": "Description",
