@@ -1,4 +1,3 @@
-import { getApiHealth } from '@/features/home/api-health';
 import {
   ArrowDown,
   ArrowRight,
@@ -15,7 +14,6 @@ import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 
 export default async function Home() {
-  const apiHealth = await getApiHealth();
   const t = await getTranslations('Home');
   const auth = await getTranslations('Auth');
   const steps = [
@@ -108,10 +106,6 @@ export default async function Home() {
                     </h2>
                   </div>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-auth-border bg-auth-canvas px-3 py-1.5 text-xs font-medium text-auth-muted">
-                  <span className="size-1.5 rounded-full bg-amber-500" aria-hidden="true" />
-                  {t('unavailable')}
-                </span>
               </div>
 
               <div className="relative mt-6 overflow-hidden rounded-2xl bg-[#163c2b] p-5 text-white sm:p-6">
@@ -260,18 +254,6 @@ export default async function Home() {
                 />
               </Link>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="border-t border-auth-border bg-auth-surface">
-        <div className="container mx-auto flex flex-col gap-3 px-4 py-6 text-sm text-auth-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p>{t('description')}</p>
-          <div className="flex flex-col gap-1 sm:items-end">
-            <p role="status" className="font-medium text-auth-foreground">
-              {t('apiStatus', { status: t(apiHealth) })}
-            </p>
-            <p className="text-xs">{t('apiNote')}</p>
           </div>
         </div>
       </section>

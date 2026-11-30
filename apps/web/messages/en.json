@@ -407,7 +407,11 @@
         "INTERNSHIP": "Internship",
         "FREELANCE": "Freelance"
       },
-      "workModes": { "ON_SITE": "On-site", "REMOTE": "Remote", "HYBRID": "Hybrid" },
+      "workModes": {
+        "ON_SITE": "On-site",
+        "REMOTE": "Remote",
+        "HYBRID": "Hybrid"
+      },
       "experienceLevels": {
         "NO_EXPERIENCE": "No experience",
         "ENTRY_LEVEL": "Entry level",
@@ -589,7 +593,7 @@
     "intro": "A simpler way for job seekers and employers to connect, starting in Punjab.",
     "explore": "See how it works",
     "searchTitle": "Find work near you",
-    "searchPreview": "Job search is coming soon. This search is not yet available.",
+    "searchPreview": "Browse local jobs by title, location, category, and pay.",
     "keyword": "Job title or keyword",
     "keywordPlaceholder": "e.g. driver, tailor",
     "location": "Location",
@@ -597,7 +601,7 @@
     "searchJobs": "Search jobs",
     "forJobSeekers": "For job seekers",
     "howItWorks": "How it works",
-    "journeyIntro": "We are building a simple way to discover work and follow your applications.",
+    "journeyIntro": "Find local jobs, build your profile, and follow your applications in one place.",
     "discoverTitle": "Discover local jobs",
     "discoverDescription": "Search by keyword and location, and explore opportunities that fit your needs.",
     "profileTitle": "Create your profile",
@@ -606,12 +610,7 @@
     "applyDescription": "Apply for jobs and keep track of your application status in one place.",
     "forEmployers": "For employers",
     "employerTitle": "Connect with local talent",
-    "employerDescription": "We're building tools for employers to create a profile, request verification, post jobs, and manage applications.",
-    "description": "The RozgarLocal platform is under development. Job search is not yet available.",
-    "apiStatus": "API status: {status}",
-    "available": "Available",
-    "unavailable": "Unavailable",
-    "apiNote": "This status checks the API process only, not the database."
+    "employerDescription": "Employers can create a profile, request verification, post jobs, and manage applications."
   },
   "Auth": {
     "continueGoogle": "Continue with Google",
@@ -915,7 +914,7 @@
       },
       "availability": {
         "title": "Service availability",
-        "body": "RozgarLocal is under development. Features may change, be interrupted or contain errors. Job search, applications, job posting and document submission are not currently available."
+        "body": "Features may change, be interrupted or contain errors. Public job search, job posting and applications are available. Employer verification document uploads and account deletion may not be available in every deployment."
       },
       "liability": {
         "title": "Disclaimers and liability",
