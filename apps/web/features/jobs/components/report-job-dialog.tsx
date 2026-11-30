@@ -32,7 +32,7 @@ export function ReportJobDialog({
   employerId: string;
   isSignedIn: boolean;
 }) {
-  const t = useTranslations('Reports');
+  const t = useTranslations('ReportSubmission');
   const [open, setOpen] = useState(false);
   const [targetType, setTargetType] = useState<'JOB' | 'EMPLOYER'>('JOB');
   const [reason, setReason] = useState('');
