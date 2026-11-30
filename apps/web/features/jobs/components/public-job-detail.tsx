@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { PublicJob } from '@repo/contracts';
-import type { ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -15,6 +14,7 @@ import { getTranslations } from 'next-intl/server';
 import { ApplyToJob } from './apply-to-job';
 import { SaveJobButton } from './save-job-button';
 import { ReportJobDialog } from './report-job-dialog';
+import { JobDetail, JobScheduleDetails } from './job-schedule-details';
 
 export async function PublicJobDetail({
   job,
@@ -157,15 +157,23 @@ export async function PublicJobDetail({
           </div>
           <h2 className="mt-5 text-sm font-semibold tracking-tight">{t('jobDetails')}</h2>
           <dl className="mt-3 divide-y divide-auth-border/70 text-sm">
-            <Detail label={t('employment')} value={employment} />
-            <Detail label={t('workMode')} value={workMode} />
-            <Detail label={t('experience')} value={t(`experienceLevels.${job.experienceLevel}`)} />
-            <Detail
+            <JobDetail label={t('employment')} value={employment} />
+            <JobDetail label={t('workMode')} value={workMode} />
+            <JobDetail
+              label={t('experience')}
+              value={t(`experienceLevels.${job.experienceLevel}`)}
+            />
+            <JobDetail
               label={t('openings')}
               value={String(job.openings)}
               icon={<Users aria-hidden="true" />}
             />
-            {job.category && <Detail label={t('category')} value={job.category.name} />}
+            {job.category && <JobDetail label={t('category')} value={job.category.name} />}
+            <JobScheduleDetails
+              job={job}
+              workingHoursLabel={t('workingHours')}
+              shiftDetailsLabel={t('shiftDetails')}
+            />
           </dl>
           {isJobSeeker ? (
             <>
@@ -191,17 +199,5 @@ export async function PublicJobDetail({
         </aside>
       </article>
     </main>
-  );
-}
-
-function Detail({ label, value, icon }: { label: string; value: string; icon?: ReactNode }) {
-  return (
-    <div className="flex items-start justify-between gap-4 py-3">
-      <dt className="text-auth-muted">{label}</dt>
-      <dd className="flex items-center gap-1.5 text-right font-medium text-auth-foreground">
-        {icon && <span className="text-auth-primary [&_svg]:size-3.5">{icon}</span>}
-        {value}
-      </dd>
-    </div>
   );
 }
