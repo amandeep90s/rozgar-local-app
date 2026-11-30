@@ -116,10 +116,23 @@ test('Google callback rejects a mismatched state and consumes the flow cookie', 
 });
 
 test('auth forms do not show the preview notice', async ({ page }) => {
-  for (const path of ['/login', '/register', '/forgot-password', '/reset-password']) {
+  for (const path of [
+    '/login',
+    '/register',
+    '/forgot-password',
+    '/reset-password',
+    '/resend-verification',
+  ]) {
     await page.goto(path);
     await expect(page.getByText(/preview only/i)).toHaveCount(0);
   }
+});
+
+test('verification resend validates the email before sending', async ({ page }) => {
+  await page.goto('/resend-verification');
+  await expect(page.getByRole('heading', { name: 'Resend verification email' })).toBeVisible();
+  await page.getByRole('button', { name: 'Send verification link' }).click();
+  await expect(page.getByText('Enter your email address.', { exact: true })).toBeVisible();
 });
 
 test('verification requires a token', async ({ page }) => {

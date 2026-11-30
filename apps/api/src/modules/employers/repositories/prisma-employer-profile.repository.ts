@@ -91,23 +91,60 @@ export class PrismaEmployerProfileRepository implements EmployerProfileRepositor
       await tx.$queryRaw`SELECT "id" FROM "employer_profiles" WHERE "userId" = ${userId}::uuid FOR UPDATE`;
       const current = await tx.employerProfile.findUnique({
         where: { userId },
-        select: { businessName: true, employerType: true, verificationStatus: true },
+        select: { id: true, businessName: true, employerType: true, verificationStatus: true },
       });
+      const changedFields = current
+        ? [
+            ...(input.businessName !== undefined && input.businessName !== current.businessName
+              ? ['businessName']
+              : []),
+            ...(input.employerType !== undefined && input.employerType !== current.employerType
+              ? ['employerType']
+              : []),
+          ]
+        : [];
+      const editableStatuses = ['NOT_SUBMITTED', 'REJECTED', 'NEEDS_MORE_INFO', 'VERIFIED'];
       if (
+        changedFields.length > 0 &&
         current &&
-        current.verificationStatus !== 'NOT_SUBMITTED' &&
-        ((input.businessName !== undefined && input.businessName !== current.businessName) ||
-          (input.employerType !== undefined && input.employerType !== current.employerType))
+        !editableStatuses.includes(current.verificationStatus)
       ) {
         throw new EmployerIdentityChangeConflictError();
       }
 
+      const requestsRereview =
+        current?.verificationStatus === 'VERIFIED' && changedFields.length > 0;
       const profile = await tx.employerProfile.upsert({
         where: { userId },
         create: { userId, ...input },
-        update: input,
+        update: {
+          ...input,
+          ...(requestsRereview
+            ? {
+                verificationStatus: 'PENDING' as const,
+                verificationLevel: 'NONE' as const,
+                verificationSubmittedAt: new Date(),
+                verifiedAt: null,
+                verifiedById: null,
+                rejectionReason: null,
+                verificationNote: null,
+                nextReviewAt: null,
+              }
+            : {}),
+        },
         select: profileSelect,
       });
+      if (requestsRereview && current) {
+        await tx.auditLog.create({
+          data: {
+            actorId: userId,
+            entityType: 'EMPLOYER_VERIFICATION',
+            entityId: current.id,
+            action: 'EMPLOYER_IDENTITY_CHANGE_REVIEW_REQUESTED',
+            metadata: { changedFields },
+          },
+        });
+      }
       return toResponse(profile);
     });
   }
@@ -190,9 +227,14 @@ export class PrismaEmployerProfileRepository implements EmployerProfileRepositor
     if (!profile) throw new EmployerProfileNotFoundError();
     if (!profile.completedAt) throw new EmployerProfileIncompleteError();
     if (
-      !['NOT_SUBMITTED', 'REJECTED', 'NEEDS_MORE_INFO', 'PENDING', 'UNDER_REVIEW'].includes(
-        profile.verificationStatus,
-      )
+      ![
+        'NOT_SUBMITTED',
+        'REJECTED',
+        'NEEDS_MORE_INFO',
+        'PENDING',
+        'UNDER_REVIEW',
+        'VERIFIED',
+      ].includes(profile.verificationStatus)
     ) {
       throw new EmployerVerificationDocumentConflictError(
         'Documents cannot be changed while verification is in this state',
@@ -214,27 +256,87 @@ export class PrismaEmployerProfileRepository implements EmployerProfileRepositor
       base64Data: input.base64Data,
     });
     try {
-      const document = await this.prisma.client.employerDocument.create({
-        data: {
-          employerId: profile.id,
-          documentType: input.documentType,
-          storageKey: uploaded.publicId,
-          storageAssetId: uploaded.assetId,
-          originalName: input.originalName,
-          mimeType: input.mimeType,
-          fileSizeBytes: BigInt(uploaded.bytes),
-          reviewStatus: 'PENDING',
-        },
-        select: {
-          id: true,
-          documentType: true,
-          originalName: true,
-          mimeType: true,
-          fileSizeBytes: true,
-          reviewStatus: true,
-          reviewNote: true,
-          createdAt: true,
-        },
+      const document = await this.prisma.client.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT "id" FROM "employer_profiles" WHERE "id" = ${profile.id}::uuid FOR UPDATE`;
+        const current = await tx.employerProfile.findUnique({
+          where: { userId },
+          select: { id: true, completedAt: true, verificationStatus: true },
+        });
+        if (!current) throw new EmployerProfileNotFoundError();
+        if (!current.completedAt) throw new EmployerProfileIncompleteError();
+        if (
+          ![
+            'NOT_SUBMITTED',
+            'REJECTED',
+            'NEEDS_MORE_INFO',
+            'PENDING',
+            'UNDER_REVIEW',
+            'VERIFIED',
+          ].includes(current.verificationStatus)
+        ) {
+          throw new EmployerVerificationDocumentConflictError(
+            'Documents cannot be changed while verification is in this state',
+          );
+        }
+        const currentDocumentCount = await tx.employerDocument.count({
+          where: { employerId: current.id },
+        });
+        if (currentDocumentCount >= 10) {
+          throw new EmployerVerificationDocumentConflictError(
+            'No more than 10 verification documents can be submitted',
+          );
+        }
+
+        const created = await tx.employerDocument.create({
+          data: {
+            employerId: current.id,
+            documentType: input.documentType,
+            storageKey: uploaded.publicId,
+            storageAssetId: uploaded.assetId,
+            originalName: input.originalName,
+            mimeType: input.mimeType,
+            fileSizeBytes: BigInt(uploaded.bytes),
+            reviewStatus: 'PENDING',
+          },
+          select: {
+            id: true,
+            documentType: true,
+            originalName: true,
+            mimeType: true,
+            fileSizeBytes: true,
+            reviewStatus: true,
+            reviewNote: true,
+            createdAt: true,
+          },
+        });
+        const requestsRereview = ['VERIFIED', 'UNDER_REVIEW'].includes(current.verificationStatus);
+        if (requestsRereview) {
+          await tx.employerProfile.update({
+            where: { userId },
+            data: {
+              verificationStatus: 'PENDING',
+              verificationLevel: 'NONE',
+              verificationSubmittedAt: new Date(),
+              verifiedAt: null,
+              verifiedById: null,
+              rejectionReason: null,
+              verificationNote: null,
+              nextReviewAt: null,
+            },
+          });
+        }
+        await tx.auditLog.create({
+          data: {
+            actorId: userId,
+            entityType: 'EMPLOYER_DOCUMENT',
+            entityId: created.id,
+            action: requestsRereview
+              ? 'EMPLOYER_VERIFICATION_REVIEW_REQUESTED_AFTER_EVIDENCE_CHANGE'
+              : 'EMPLOYER_VERIFICATION_DOCUMENT_UPLOADED',
+            metadata: { employerId: current.id, previousStatus: current.verificationStatus },
+          },
+        });
+        return created;
       });
       return {
         ...document,
@@ -303,28 +405,37 @@ export class PrismaEmployerProfileRepository implements EmployerProfileRepositor
   }
 
   async deleteDocument(userId: string, documentId: string): Promise<void> {
-    const profile = await this.prisma.client.employerProfile.findUnique({
-      where: { userId },
-      select: { id: true, verificationStatus: true },
-    });
-    if (!profile) throw new EmployerProfileNotFoundError();
-    if (['VERIFIED', 'SUSPENDED'].includes(profile.verificationStatus)) {
-      throw new EmployerVerificationDocumentConflictError(
-        'Documents cannot be changed after verification is complete or suspended',
-      );
-    }
-    const document = await this.prisma.client.employerDocument.findFirst({
-      where: { id: documentId, employerId: profile.id },
-      select: { id: true, storageKey: true, storageAssetId: true, mimeType: true },
-    });
-    if (!document) throw new EmployerVerificationDocumentNotFoundError();
-
-    await this.documentStorage.delete(
-      document.storageKey,
-      document.mimeType ?? 'image/jpeg',
-      document.storageAssetId ? 'authenticated' : 'upload',
-    );
     await this.prisma.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "employer_profiles" WHERE "userId" = ${userId}::uuid FOR UPDATE`;
+      const profile = await tx.employerProfile.findUnique({
+        where: { userId },
+        select: { id: true, verificationStatus: true },
+      });
+      if (!profile) throw new EmployerProfileNotFoundError();
+      if (['VERIFIED', 'SUSPENDED'].includes(profile.verificationStatus)) {
+        throw new EmployerVerificationDocumentConflictError(
+          'Documents cannot be changed after verification is complete or suspended',
+        );
+      }
+      const document = await tx.employerDocument.findFirst({
+        where: { id: documentId, employerId: profile.id },
+        select: { id: true, storageKey: true, storageAssetId: true, mimeType: true },
+      });
+      if (!document) throw new EmployerVerificationDocumentNotFoundError();
+      const documentCount = await tx.employerDocument.count({
+        where: { employerId: profile.id },
+      });
+      if (['PENDING', 'UNDER_REVIEW'].includes(profile.verificationStatus) && documentCount <= 1) {
+        throw new EmployerVerificationDocumentConflictError(
+          'Upload replacement evidence before removing the last document during review',
+        );
+      }
+
+      await this.documentStorage.delete(
+        document.storageKey,
+        document.mimeType ?? 'image/jpeg',
+        document.storageAssetId ? 'authenticated' : 'upload',
+      );
       const deleted = await tx.employerDocument.deleteMany({
         where: { id: document.id, employerId: profile.id },
       });
@@ -338,6 +449,30 @@ export class PrismaEmployerProfileRepository implements EmployerProfileRepositor
           metadata: { employerId: profile.id },
         },
       });
+      if (profile.verificationStatus === 'UNDER_REVIEW') {
+        await tx.employerProfile.update({
+          where: { userId },
+          data: {
+            verificationStatus: 'PENDING',
+            verificationLevel: 'NONE',
+            verificationSubmittedAt: new Date(),
+            verifiedAt: null,
+            verifiedById: null,
+            rejectionReason: null,
+            verificationNote: null,
+            nextReviewAt: null,
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            actorId: userId,
+            entityType: 'EMPLOYER_VERIFICATION',
+            entityId: profile.id,
+            action: 'EMPLOYER_VERIFICATION_REVIEW_REQUESTED_AFTER_EVIDENCE_CHANGE',
+            metadata: { documentId: document.id, change: 'DELETED' },
+          },
+        });
+      }
     });
   }
 }

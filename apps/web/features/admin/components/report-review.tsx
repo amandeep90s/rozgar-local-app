@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
+import { RequiredIndicator } from '@/components/form/required-indicator';
 import { getAdminReportAction, updateAdminReportAction } from '@/features/admin/admin-actions';
 import {
   useAdminErrorMessage,
@@ -116,9 +117,11 @@ export function ReportReview({ initialData }: { initialData: AdminReportDetailRe
             <form onSubmit={submit} className="space-y-4">
               <label htmlFor="report-status" className="text-sm font-medium">
                 {t('status')}
+                <RequiredIndicator />
               </label>
               <NativeSelect
                 id="report-status"
+                aria-required="true"
                 value={status}
                 onChange={(event) => {
                   const value = event.target.value;
@@ -143,9 +146,11 @@ export function ReportReview({ initialData }: { initialData: AdminReportDetailRe
               </NativeSelect>
               <label htmlFor="report-review-note" className="block text-sm font-medium">
                 {t('reviewNote')}
+                <RequiredIndicator />
               </label>
               <Textarea
                 id="report-review-note"
+                aria-required="true"
                 value={reviewNote}
                 onChange={(event) => setReviewNote(event.target.value)}
                 maxLength={2000}

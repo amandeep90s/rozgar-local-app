@@ -57,7 +57,7 @@ describe('admin job approval publication gate', () => {
           .mockResolvedValue({ completedAt: new Date(), verificationStatus: 'VERIFIED' }),
       },
       auditLog: { create: vi.fn() },
-      notification: { create: vi.fn() },
+      notificationOutbox: { createMany: vi.fn() },
     };
     const prisma = { client: { $transaction: vi.fn((operation) => operation(tx)) } };
     const module = await Test.createTestingModule({

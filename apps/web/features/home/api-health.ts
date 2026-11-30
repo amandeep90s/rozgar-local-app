@@ -1,11 +1,11 @@
-import { healthResponseSchema } from '@repo/contracts';
+import { API_V1_PREFIX, healthResponseSchema } from '@repo/contracts';
 import { getApiBaseUrl } from '@/lib/api-base-url';
 
 export async function getApiHealth(): Promise<'available' | 'unavailable'> {
   const baseUrl = getApiBaseUrl();
 
   try {
-    const response = await fetch(new URL('/health', baseUrl), {
+    const response = await fetch(new URL(`${API_V1_PREFIX}/health`, baseUrl), {
       cache: 'no-store',
       signal: AbortSignal.timeout(3000),
     });

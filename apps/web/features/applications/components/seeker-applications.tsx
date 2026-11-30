@@ -149,7 +149,7 @@ export function SeekerApplications({
                   ))}
                 </ol>
               )}
-              {application.status === 'APPLIED' && (
+              {['APPLIED', 'REVIEWING'].includes(application.status) && (
                 <Button
                   type="button"
                   variant="outline"

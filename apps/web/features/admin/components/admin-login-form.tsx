@@ -120,6 +120,8 @@ export function AdminLoginForm({
                 formatError={formatError}
                 name="email"
                 label={t('email')}
+                requiredIndicator
+                aria-required="true"
                 type="email"
                 autoComplete="username"
                 placeholder="you@example.com"
@@ -129,6 +131,8 @@ export function AdminLoginForm({
                 formatError={formatError}
                 name="password"
                 label={t('password')}
+                requiredIndicator
+                aria-required="true"
                 autoComplete="current-password"
               />
             </FieldGroup>

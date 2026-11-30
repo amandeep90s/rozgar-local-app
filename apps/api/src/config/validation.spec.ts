@@ -16,4 +16,18 @@ describe('API configuration', () => {
       'Invalid API configuration',
     );
   });
+
+  it('accepts an optional HTTPS notification alert webhook', () => {
+    expect(
+      validateEnvironment({ NOTIFICATION_ALERT_WEBHOOK_URL: '' }).NOTIFICATION_ALERT_WEBHOOK_URL,
+    ).toBeUndefined();
+    expect(
+      validateEnvironment({
+        NOTIFICATION_ALERT_WEBHOOK_URL: 'https://alerts.example.com/notification',
+      }).NOTIFICATION_ALERT_WEBHOOK_URL,
+    ).toBe('https://alerts.example.com/notification');
+    expect(() =>
+      validateEnvironment({ NOTIFICATION_ALERT_WEBHOOK_URL: 'http://alerts.example.com' }),
+    ).toThrow('Invalid API configuration');
+  });
 });

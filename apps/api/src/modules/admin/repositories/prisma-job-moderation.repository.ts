@@ -10,6 +10,7 @@ import type { Prisma } from '@repo/db/generated';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import type { AdminActionContext } from '@/modules/admin/admin-context.js';
 import { AdminRecordNotFoundError, AdminStateConflictError } from '@/modules/admin/admin-errors.js';
+import { enqueueNotifications } from '@/modules/notifications/notification-outbox.js';
 import { JobModerationRepository } from './job-moderation.repository.js';
 
 @Injectable()
@@ -206,15 +207,15 @@ export class PrismaJobModerationRepository implements JobModerationRepository {
         AdminJobModerationDecision['decision'],
         Pick<Prisma.NotificationCreateInput, 'type' | 'title' | 'body'>
       >;
-      await tx.notification.create({
-        data: {
+      await enqueueNotifications(tx, [
+        {
           userId: current.employer.userId,
           ...notification[input.decision],
           resourceType: 'JOB',
           resourceId: id,
-          data: { status },
+          data: { status, jobTitle: current.title, reason: input.reason },
         },
-      });
+      ]);
 
       return { id, status, moderationNote: input.reason, moderatedAt: now.toISOString() };
     });

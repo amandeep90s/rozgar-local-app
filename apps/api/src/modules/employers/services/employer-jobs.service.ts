@@ -23,7 +23,7 @@ export class EmployerJobsService {
     return mapEmployerJobErrors(() => this.jobs.update(userId, id, input));
   }
 
-  transition(userId: string, id: string, action: 'publish' | 'pause') {
+  transition(userId: string, id: string, action: 'publish' | 'pause' | 'close' | 'fill') {
     return mapEmployerJobErrors(() => this.jobs.transition(userId, id, action));
   }
 }

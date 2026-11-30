@@ -72,6 +72,33 @@ async function requireProfile(db: Prisma.TransactionClient, userId: string): Pro
   return profile.id;
 }
 
+async function expireJobs(db: Prisma.TransactionClient, employerId: string, now: Date) {
+  const where = {
+    employerId,
+    status: { in: ['PUBLISHED', 'PAUSED'] },
+    expiresAt: { lte: now },
+  } satisfies Prisma.JobWhereInput;
+  await db.$queryRaw`
+    SELECT "id" FROM "jobs"
+    WHERE "employerId" = ${employerId}::uuid
+      AND "status" IN ('PUBLISHED', 'PAUSED')
+      AND "expiresAt" <= ${now}
+    FOR UPDATE
+  `;
+  const expired = await db.job.findMany({ where, select: { id: true, status: true } });
+  for (const job of expired) {
+    await db.job.update({ where: { id: job.id }, data: { status: 'EXPIRED' } });
+    await db.auditLog.create({
+      data: {
+        action: 'JOB_EXPIRE',
+        entityType: 'JOB',
+        entityId: job.id,
+        metadata: { fromStatus: job.status, status: 'EXPIRED' },
+      },
+    });
+  }
+}
+
 async function validateReferences(
   db: Prisma.TransactionClient,
   input: EmployerJobUpdate,
@@ -129,32 +156,38 @@ export class PrismaEmployerJobsRepository implements EmployerJobsRepository {
   }
 
   async list(userId: string, query: EmployerJobsQuery): Promise<EmployerJobListResponse> {
-    const employerId = await requireProfile(this.prisma.client, userId);
-    const where = { employerId };
-    const [jobs, total] = await Promise.all([
-      this.prisma.client.job.findMany({
-        where,
-        select: jobSelect,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        skip: (query.page - 1) * query.pageSize,
-        take: query.pageSize,
-      }),
-      this.prisma.client.job.count({ where }),
-    ]);
-    return {
-      items: jobs.map(toResponse),
-      pageInfo: { ...query, total, hasNextPage: query.page * query.pageSize < total },
-    };
+    return this.prisma.client.$transaction(async (tx) => {
+      const employerId = await requireProfile(tx, userId);
+      await expireJobs(tx, employerId, new Date());
+      const where = { employerId };
+      const [jobs, total] = await Promise.all([
+        tx.job.findMany({
+          where,
+          select: jobSelect,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          skip: (query.page - 1) * query.pageSize,
+          take: query.pageSize,
+        }),
+        tx.job.count({ where }),
+      ]);
+      return {
+        items: jobs.map(toResponse),
+        pageInfo: { ...query, total, hasNextPage: query.page * query.pageSize < total },
+      };
+    });
   }
 
   async findById(userId: string, id: string): Promise<EmployerJobResponse> {
-    const employerId = await requireProfile(this.prisma.client, userId);
-    const job = await this.prisma.client.job.findFirst({
-      where: { id, employerId },
-      select: jobSelect,
+    return this.prisma.client.$transaction(async (tx) => {
+      const employerId = await requireProfile(tx, userId);
+      await expireJobs(tx, employerId, new Date());
+      const job = await tx.job.findFirst({
+        where: { id, employerId },
+        select: jobSelect,
+      });
+      if (!job) throw new EmployerJobNotFoundError();
+      return toResponse(job);
     });
-    if (!job) throw new EmployerJobNotFoundError();
-    return toResponse(job);
   }
 
   async update(userId: string, id: string, input: EmployerJobUpdate): Promise<EmployerJobResponse> {
@@ -163,7 +196,7 @@ export class PrismaEmployerJobsRepository implements EmployerJobsRepository {
       await tx.$queryRaw`SELECT "id" FROM "jobs" WHERE "id" = ${id}::uuid AND "employerId" = ${employerId}::uuid FOR UPDATE`;
       const current = await tx.job.findFirst({ where: { id, employerId }, select: jobSelect });
       if (!current) throw new EmployerJobNotFoundError();
-      if (current.status !== 'DRAFT' && current.status !== 'PAUSED')
+      if (!['DRAFT', 'PAUSED', 'EXPIRED'].includes(current.status))
         throw new EmployerJobConflictError();
       await validateReferences(tx, input, current);
       if (input.skillIds !== undefined) {
@@ -182,7 +215,7 @@ export class PrismaEmployerJobsRepository implements EmployerJobsRepository {
   async transition(
     userId: string,
     id: string,
-    action: 'publish' | 'pause',
+    action: 'publish' | 'pause' | 'close' | 'fill',
   ): Promise<EmployerJobResponse> {
     return this.prisma.client.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "employer_profiles" WHERE "userId" = ${userId}::uuid FOR UPDATE`;
@@ -191,6 +224,8 @@ export class PrismaEmployerJobsRepository implements EmployerJobsRepository {
         select: { id: true, completedAt: true, verificationStatus: true },
       });
       if (!profile?.completedAt) throw new JobProfileIncompleteError();
+      const now = new Date();
+      await expireJobs(tx, profile.id, now);
       await tx.$queryRaw`SELECT "id" FROM "jobs" WHERE "id" = ${id}::uuid AND "employerId" = ${profile.id}::uuid FOR UPDATE`;
       const current = await tx.job.findFirst({
         where: { id, employerId: profile.id },
@@ -200,23 +235,32 @@ export class PrismaEmployerJobsRepository implements EmployerJobsRepository {
       if (action === 'publish' && profile.verificationStatus !== 'VERIFIED') {
         throw new JobVerificationRequiredError();
       }
-      if (
+      const allowed =
         action === 'publish'
-          ? !['DRAFT', 'PAUSED'].includes(current.status)
-          : current.status !== 'PUBLISHED'
-      ) {
+          ? ['DRAFT', 'PAUSED', 'EXPIRED'].includes(current.status)
+          : action === 'pause'
+            ? current.status === 'PUBLISHED'
+            : ['PUBLISHED', 'PAUSED', 'EXPIRED'].includes(current.status);
+      if (!allowed) {
         throw new EmployerJobConflictError();
       }
-      const now = new Date();
       if (action === 'publish' && current.expiresAt && current.expiresAt <= now) {
         throw new EmployerJobInputError('Job expiry must be in the future');
       }
-      const status = action === 'publish' ? 'PUBLISHED' : 'PAUSED';
+      const status =
+        action === 'publish'
+          ? 'PUBLISHED'
+          : action === 'pause'
+            ? 'PAUSED'
+            : action === 'close'
+              ? 'CLOSED'
+              : 'FILLED';
       const job = await tx.job.update({
         where: { id },
         data: {
           status,
-          ...(action === 'publish' && current.status === 'DRAFT' ? { publishedAt: now } : {}),
+          ...(action === 'publish' && current.status !== 'PAUSED' ? { publishedAt: now } : {}),
+          ...(action === 'close' || action === 'fill' ? { closedAt: now } : {}),
         },
         select: jobSelect,
       });

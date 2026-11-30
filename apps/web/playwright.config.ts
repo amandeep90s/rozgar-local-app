@@ -16,7 +16,7 @@ export default defineConfig({
   webServer: [
     {
       command: 'npm --prefix ../api run start',
-      url: 'http://127.0.0.1:3001/health',
+      url: 'http://127.0.0.1:3001/api/v1/health',
       reuseExistingServer: !process.env.CI,
     },
     {

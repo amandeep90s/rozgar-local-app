@@ -27,6 +27,8 @@ test('empty onboarding drafts omit mandatory fields rather than submitting inval
     cityName: '',
     experienceLevel: '',
     experienceSummary: '',
+    educationSummary: '',
+    addressText: '',
     skillIds: [],
   });
   expect(jobSeekerProfileUpdateSchema.safeParse(omitEmptyFields(seeker)).success).toBe(true);

@@ -25,6 +25,15 @@ describe('job seeker profile request validation', () => {
     );
     expect(jobSeekerProfileUpdateSchema.safeParse({ phone: 'not-a-phone' }).success).toBe(false);
     expect(jobSeekerProfileUpdateSchema.safeParse({ phone: '+91 9876543210' }).success).toBe(true);
+    expect(
+      jobSeekerProfileUpdateSchema.safeParse({
+        educationSummary: 'Bachelor of Arts',
+        addressText: '12 Main Street',
+      }).success,
+    ).toBe(true);
+    expect(jobSeekerProfileUpdateSchema.safeParse({ addressText: 'a'.repeat(501) }).success).toBe(
+      false,
+    );
   });
 });
 
@@ -89,6 +98,8 @@ describe('PrismaJobSeekerProfileRepository', () => {
     cityName: 'Ludhiana',
     experienceLevel: 'NO_EXPERIENCE',
     experienceSummary: null,
+    educationSummary: null,
+    addressText: null,
     showEmail: false,
     showPhone: false,
     completedAt: null,
@@ -143,6 +154,25 @@ describe('PrismaJobSeekerProfileRepository', () => {
     expect(tx.seekerSkill.createMany).toHaveBeenCalledWith({
       data: [{ seekerProfileId: 'profile-id', skillId: 'skill-id' }],
       skipDuplicates: true,
+    });
+  });
+
+  it('saves optional education and address details in the owner profile response', async () => {
+    tx.seekerProfile.upsert.mockResolvedValue({ id: 'profile-id' });
+    tx.seekerProfile.findUniqueOrThrow.mockResolvedValue({
+      ...profile,
+      educationSummary: 'Bachelor of Arts',
+      addressText: '12 Main Street',
+    });
+
+    await expect(
+      repository.save('user-id', {
+        educationSummary: 'Bachelor of Arts',
+        addressText: '12 Main Street',
+      }),
+    ).resolves.toMatchObject({
+      educationSummary: 'Bachelor of Arts',
+      addressText: '12 Main Street',
     });
   });
 });

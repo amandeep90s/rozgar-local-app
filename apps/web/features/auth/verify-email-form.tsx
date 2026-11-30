@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { AuthLayout } from '@/features/auth/auth-layout';
 import { verifyEmail } from '@/features/auth/verify-email-action';
@@ -41,6 +42,14 @@ export function VerifyEmailForm({ token }: { token: string }) {
               {t('verifyInvalid')}
             </p>
           )}
+          <p className="text-center text-sm">
+            <Link
+              href="/resend-verification"
+              className="font-medium text-auth-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-primary"
+            >
+              {t('resendVerificationLink')}
+            </Link>
+          </p>
         </form>
       )}
     </AuthLayout>

@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { RequiredIndicator } from '@/components/form/required-indicator';
 import {
   accessEmployerDocumentAction,
   getEmployerVerificationAction,
@@ -29,7 +30,6 @@ import {
   AdminPageHeader,
   AdminStatusBadge,
   formatAdminDate,
-  formatAdminEnum,
 } from './admin-primitives';
 
 type VerificationDocument = AdminEmployerVerificationDetailResponse['documents'][number];
@@ -172,14 +172,19 @@ export function EmployerVerificationReview({
           <CardContent className="space-y-3">
             <label htmlFor="verification-note" className="text-sm font-medium">
               {t('reviewNote')}
+              <RequiredIndicator />
             </label>
             <Textarea
               id="verification-note"
+              aria-describedby="verification-note-requirement"
               maxLength={2000}
               value={note}
               onChange={(event) => setNote(event.target.value)}
               placeholder={t('reviewNotePlaceholder')}
             />
+            <p id="verification-note-requirement" className="text-xs text-muted-foreground">
+              {t('verificationNoteRequirement')}
+            </p>
             {formError && (
               <p role="alert" className="text-sm text-destructive">
                 {formError}
@@ -269,6 +274,7 @@ function DocumentReview({
   onReview: (decision: 'APPROVE' | 'REJECT', note: string) => void;
 }) {
   const t = useTranslations('Admin');
+  const portalT = useTranslations('Portal');
   const [note, setNote] = useState(document.reviewNote ?? '');
   const [error, setError] = useState('');
   const [downloadError, setDownloadError] = useState('');
@@ -311,12 +317,18 @@ function DocumentReview({
   return (
     <div className="grid gap-4 rounded-lg border p-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.8fr)]">
       <div className="grid content-start gap-2 sm:grid-cols-2">
-        <Detail label={t('documentType')} value={formatAdminEnum(document.documentType)} />
+        <Detail
+          label={t('documentType')}
+          value={portalT(`documentTypes.${document.documentType}`)}
+        />
         <Detail label={t('fileName')} value={document.originalName} />
         <Detail label={t('mimeType')} value={document.mimeType} />
         <Detail label={t('fileSize')} value={document.fileSizeBytes} />
         <Detail label={t('documentNumber')} value={document.documentNumber} />
-        <Detail label={t('documentStatus')} value={document.reviewStatus} />
+        <Detail
+          label={t('documentStatus')}
+          value={portalT(`documentStatuses.${document.reviewStatus}`)}
+        />
         <Detail label={t('issuedAt')} value={formatAdminDate(document.issuedAt, locale)} />
         <Detail label={t('expiresAt')} value={formatAdminDate(document.expiresAt, locale)} />
       </div>
@@ -340,21 +352,33 @@ function DocumentReview({
         )}
         <label htmlFor={`document-note-${document.id}`} className="text-sm font-medium">
           {t('reviewNote')}
+          <RequiredIndicator />
         </label>
         <Input
           id={`document-note-${document.id}`}
+          aria-describedby={`document-note-requirement-${document.id}`}
           value={note}
           maxLength={2000}
           onChange={(event) => setNote(event.target.value)}
           placeholder={t('reviewNotePlaceholder')}
         />
+        <p
+          id={`document-note-requirement-${document.id}`}
+          className="text-xs text-muted-foreground"
+        >
+          {t('documentNoteRequirement')}
+        </p>
         <div className="flex items-start gap-2 text-xs text-muted-foreground">
           <Checkbox
             aria-label={t('externalReviewConfirmed')}
+            aria-required="true"
             checked={reviewedExternally}
             onCheckedChange={(checked) => setReviewedExternally(checked === true)}
           />
-          <span>{t('externalReviewConfirmed')}</span>
+          <span>
+            {t('externalReviewConfirmed')}
+            <RequiredIndicator />
+          </span>
         </div>
         {error && (
           <p role="alert" className="text-sm text-destructive">

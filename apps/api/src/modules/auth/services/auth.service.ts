@@ -1,11 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import type {
   ForgotPasswordRequest,
   LoginRequest,
   GoogleAuthRequest,
+  PreferredLanguage,
+  ResendVerificationRequest,
   RegistrationRequest,
   ResetPasswordRequest,
 } from '@repo/contracts';
+import { AuthAccountRepository } from '@/modules/auth/repositories/auth-account.repository.js';
 import { EmailVerificationProvider } from '@/modules/auth/providers/email-verification.provider.js';
 import { LoginProvider } from '@/modules/auth/providers/login.provider.js';
 import { GoogleAuthProvider } from '@/modules/auth/providers/google-auth.provider.js';
@@ -16,6 +19,7 @@ import { SessionProvider } from '@/modules/auth/providers/session.provider.js';
 @Injectable()
 export class AuthService {
   constructor(
+    private readonly accounts: AuthAccountRepository,
     private readonly registration: RegistrationProvider,
     private readonly emailVerification: EmailVerificationProvider,
     private readonly loginProvider: LoginProvider,
@@ -30,6 +34,10 @@ export class AuthService {
 
   verifyEmail(token: string): Promise<void> {
     return this.emailVerification.verify(token);
+  }
+
+  resendEmailVerification(input: ResendVerificationRequest): Promise<void> {
+    return this.emailVerification.resend(input);
   }
 
   login(input: LoginRequest) {
@@ -50,6 +58,13 @@ export class AuthService {
 
   currentUser(accessToken: string) {
     return this.sessions.currentUser(accessToken);
+  }
+
+  async updatePreferredLanguage(accessToken: string, preferredLanguage: PreferredLanguage) {
+    const user = await this.sessions.currentUser(accessToken);
+    const updated = await this.accounts.updatePreferredLanguage(user.id, preferredLanguage);
+    if (!updated) throw new UnauthorizedException('Invalid session');
+    return { preferredLanguage };
   }
 
   requestPasswordReset(input: ForgotPasswordRequest): Promise<void> {

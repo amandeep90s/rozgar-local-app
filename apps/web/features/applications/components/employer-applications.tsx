@@ -12,9 +12,9 @@ import {
 import { PortalRequestError, runPortalAction } from '@/features/portals/portal-client';
 
 const nextStatuses: Record<string, UpdateApplicationStatus['status'][]> = {
-  APPLIED: ['REVIEWING', 'SHORTLISTED', 'CONTACTED', 'REJECTED', 'HIRED'],
-  REVIEWING: ['SHORTLISTED', 'CONTACTED', 'REJECTED', 'HIRED'],
-  SHORTLISTED: ['CONTACTED', 'REJECTED', 'HIRED'],
+  APPLIED: ['REVIEWING', 'REJECTED'],
+  REVIEWING: ['SHORTLISTED', 'REJECTED'],
+  SHORTLISTED: ['CONTACTED', 'REJECTED'],
   CONTACTED: ['REJECTED', 'HIRED'],
   REJECTED: [],
   HIRED: [],

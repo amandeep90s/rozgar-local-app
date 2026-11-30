@@ -55,7 +55,7 @@ export function EmployerJobForm({
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-  const editable = !job || job.status === 'DRAFT' || job.status === 'PAUSED';
+  const editable = !job || ['DRAFT', 'PAUSED', 'EXPIRED'].includes(job.status);
   const form = useForm<JobFormValues>({
     resolver: zodResolver(jobFormSchema),
     defaultValues: jobFormDefaults(job),
@@ -154,6 +154,8 @@ export function EmployerJobForm({
             control={form.control}
             name="title"
             label={t('jobTitle')}
+            requiredIndicator
+            aria-required="true"
             maxLength={200}
             formatError={formatError}
           />
@@ -161,6 +163,8 @@ export function EmployerJobForm({
             control={form.control}
             name="employmentType"
             label={t('employmentType')}
+            requiredIndicator
+            aria-required
             placeholder={common('select')}
             readOnly={!editable || busy}
             emptyMessage={common('noMatchingOptions')}
@@ -173,6 +177,8 @@ export function EmployerJobForm({
             control={form.control}
             name="workMode"
             label={t('workMode')}
+            requiredIndicator
+            aria-required
             placeholder={common('select')}
             readOnly={!editable || busy}
             emptyMessage={common('noMatchingOptions')}
@@ -182,6 +188,8 @@ export function EmployerJobForm({
             control={form.control}
             name="experienceLevel"
             label={t('experience')}
+            requiredIndicator
+            aria-required
             placeholder={common('select')}
             readOnly={!editable || busy}
             emptyMessage={common('noMatchingOptions')}
@@ -194,6 +202,8 @@ export function EmployerJobForm({
             control={form.control}
             name="openings"
             label={t('openings')}
+            requiredIndicator
+            aria-required="true"
             type="number"
             min="1"
             max="100000"
@@ -211,6 +221,8 @@ export function EmployerJobForm({
               control={form.control}
               name="description"
               label={t('description')}
+              requiredIndicator
+              aria-required="true"
               maxLength={10000}
               formatError={formatError}
             />
@@ -283,6 +295,8 @@ export function EmployerJobForm({
             control={form.control}
             name="salaryPeriod"
             label={t('salaryPeriod')}
+            requiredIndicator
+            aria-required
             placeholder={common('select')}
             readOnly={!editable || busy}
             emptyMessage={common('noMatchingOptions')}

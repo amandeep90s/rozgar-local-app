@@ -12,6 +12,7 @@ import type { Prisma } from '@repo/db/generated';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import type { AdminActionContext } from '@/modules/admin/admin-context.js';
 import { AdminRecordNotFoundError, AdminStateConflictError } from '@/modules/admin/admin-errors.js';
+import { enqueueNotifications } from '@/modules/notifications/notification-outbox.js';
 import { EmployerVerificationRepository } from './employer-verification.repository.js';
 
 @Injectable()
@@ -208,15 +209,15 @@ export class PrismaEmployerVerificationRepository implements EmployerVerificatio
           Pick<Prisma.NotificationCreateInput, 'type' | 'title' | 'body'>
         >;
         const notificationForDecision = notification[input.decision];
-        await tx.notification.create({
-          data: {
+        await enqueueNotifications(tx, [
+          {
             userId: current.userId,
             ...notificationForDecision,
             resourceType: 'EMPLOYER_VERIFICATION',
             resourceId: id,
-            data: { status },
+            data: { status, reviewNote: note ?? null },
           },
-        });
+        ]);
       }
 
       return {

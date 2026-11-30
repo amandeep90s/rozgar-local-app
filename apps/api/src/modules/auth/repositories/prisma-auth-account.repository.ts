@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@repo/db/generated';
+import type { PreferredLanguage } from '@repo/contracts';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import { AuthAccountRepository, type RegistrationAccount } from './auth-account.repository.js';
 
@@ -65,6 +66,68 @@ export class PrismaAuthAccountRepository implements AuthAccountRepository {
     await this.prisma.client.emailVerificationToken.create({ data: input });
   }
 
+  async resendVerificationToken(input: {
+    email: string;
+    tokenHash: string;
+    expiresAt: Date;
+    now: Date;
+  }): Promise<boolean> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({
+        where: { email: input.email },
+        select: { id: true },
+      });
+      if (!user) return false;
+
+      await tx.$queryRaw`SELECT "id" FROM "users" WHERE "id" = ${user.id}::uuid FOR UPDATE`;
+
+      const account = await tx.user.findUnique({
+        where: { id: user.id },
+        select: {
+          id: true,
+          status: true,
+          deletedAt: true,
+          emailVerifiedAt: true,
+          emailVerificationTokens: {
+            where: { consumedAt: null, pendingPasswordHash: { not: null } },
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+            select: { pendingPasswordHash: true },
+          },
+        },
+      });
+      if (
+        !account ||
+        !['ACTIVE', 'PENDING'].includes(account.status) ||
+        account.deletedAt ||
+        account.emailVerifiedAt
+      ) {
+        return false;
+      }
+
+      const pendingPasswordHash = account.emailVerificationTokens[0]?.pendingPasswordHash;
+      if (!pendingPasswordHash) return false;
+
+      await tx.emailVerificationToken.updateMany({
+        where: {
+          userId: account.id,
+          consumedAt: null,
+          pendingPasswordHash: { not: null },
+        },
+        data: { consumedAt: input.now, pendingPasswordHash: null },
+      });
+      await tx.emailVerificationToken.create({
+        data: {
+          userId: account.id,
+          tokenHash: input.tokenHash,
+          pendingPasswordHash,
+          expiresAt: input.expiresAt,
+        },
+      });
+      return true;
+    });
+  }
+
   async verifyEmailToken(tokenHash: string, now: Date): Promise<boolean> {
     try {
       await this.prisma.client.$transaction(async (tx) => {
@@ -119,5 +182,16 @@ export class PrismaAuthAccountRepository implements AuthAccountRepository {
       if (error instanceof InvalidVerificationTokenError) return false;
       throw error;
     }
+  }
+
+  async updatePreferredLanguage(
+    userId: string,
+    preferredLanguage: PreferredLanguage,
+  ): Promise<boolean> {
+    const updated = await this.prisma.client.user.updateMany({
+      where: { id: userId, status: 'ACTIVE', deletedAt: null },
+      data: { preferredLanguage },
+    });
+    return updated.count === 1;
   }
 }

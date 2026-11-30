@@ -8,6 +8,16 @@ import type { JobSeekerSkillsResponse } from '@repo/contracts';
 import { ArrowLeft, BriefcaseBusiness, MapPin, RotateCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { toast } from '@/components/ui/toast';
 import {
   getEmployerJobAction,
@@ -34,6 +44,7 @@ export function EmployerJobDetail({
   const t = useTranslations('Portal.jobsPage');
   const client = useQueryClient();
   const [dirty, setDirty] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<'close' | 'fill' | null>(null);
   const onDirtyChange = useCallback((value: boolean) => setDirty(value), []);
   const query = useQuery({
     queryKey: ['portal', 'employer-job', ownerId, id],
@@ -59,7 +70,7 @@ export function EmployerJobDetail({
     staleTime: 30_000,
   });
   const mutation = useMutation({
-    mutationFn: (action: 'publish' | 'pause') =>
+    mutationFn: (action: 'publish' | 'pause' | 'close' | 'fill') =>
       runPortalAction(() => transitionEmployerJobAction(id, action)),
     onSuccess: async (job) => {
       client.setQueryData(['portal', 'employer-job', ownerId, id], job);
@@ -93,8 +104,9 @@ export function EmployerJobDetail({
     );
   }
   const job = query.data;
-  const canPublish = job.status === 'DRAFT' || job.status === 'PAUSED';
+  const canPublish = ['DRAFT', 'PAUSED', 'EXPIRED'].includes(job.status);
   const canPause = job.status === 'PUBLISHED';
+  const canCloseOrFill = ['PUBLISHED', 'PAUSED', 'EXPIRED'].includes(job.status);
   return (
     <div className="w-full space-y-6 sm:space-y-8">
       <section className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-[#153d2c] via-[#145b3a] to-[#16764b] px-5 py-6 text-white shadow-sm sm:px-8 sm:py-8">
@@ -125,16 +137,40 @@ export function EmployerJobDetail({
               </div>
             </div>
           </div>
-          {(canPublish || canPause) && (
-            <Button
-              type="button"
-              variant="secondary"
-              className="h-11 gap-2 self-start rounded-xl border-0 bg-white px-4 text-[#145b3a] shadow-sm hover:bg-emerald-50 sm:self-center"
-              disabled={mutation.isPending || dirty || (canPublish && !verified)}
-              onClick={() => mutation.mutate(canPublish ? 'publish' : 'pause')}
-            >
-              {t(canPublish ? 'publish' : 'pause')}
-            </Button>
+          {(canPublish || canPause || canCloseOrFill) && (
+            <div className="flex flex-wrap gap-2 sm:justify-end">
+              {(canPublish || canPause) && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-11 gap-2 self-start rounded-xl border-0 bg-white px-4 text-[#145b3a] shadow-sm hover:bg-emerald-50 sm:self-center"
+                  disabled={mutation.isPending || dirty || (canPublish && !verified)}
+                  onClick={() => mutation.mutate(canPublish ? 'publish' : 'pause')}
+                >
+                  {t(canPublish ? 'publish' : 'pause')}
+                </Button>
+              )}
+              {canCloseOrFill && (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={mutation.isPending || dirty}
+                    onClick={() => setConfirmAction('close')}
+                  >
+                    {t('close')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={mutation.isPending || dirty}
+                    onClick={() => setConfirmAction('fill')}
+                  >
+                    {t('markFilled')}
+                  </Button>
+                </>
+              )}
+            </div>
           )}
         </div>
       </section>
@@ -148,7 +184,7 @@ export function EmployerJobDetail({
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t('back')}
       </Link>
-      {dirty && (canPublish || canPause) && (
+      {dirty && (canPublish || canPause || canCloseOrFill) && (
         <p
           role="status"
           className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
@@ -190,6 +226,37 @@ export function EmployerJobDetail({
       {mutation.isError && (
         <JobError error={mutation.error} publishing={mutation.variables === 'publish'} />
       )}
+      <AlertDialog
+        open={confirmAction !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmAction(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmAction === 'fill' ? t('confirmMarkFilled') : t('confirmClose')}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmAction === 'fill'
+                ? t('confirmMarkFilledDescription')
+                : t('confirmCloseDescription')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={mutation.isPending || confirmAction === null}
+              onClick={() => {
+                if (confirmAction) mutation.mutate(confirmAction);
+                setConfirmAction(null);
+              }}
+            >
+              {confirmAction === 'fill' ? t('markFilled') : t('close')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <EmployerJobForm
         key={`${job.id}-${job.updatedAt}`}
         job={job}

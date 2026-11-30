@@ -22,6 +22,7 @@ export const registerFormSchema = z
   });
 
 export const forgotPasswordFormSchema = z.object({ email });
+export const resendVerificationFormSchema = forgotPasswordFormSchema;
 
 export const resetPasswordFormSchema = z
   .object({ password: strongPasswordSchema, confirmPassword })
@@ -33,4 +34,7 @@ export const resetPasswordFormSchema = z
 export type LoginFormValues = z.infer<typeof loginFormSchema>;
 export type RegisterFormValues = z.infer<typeof registerFormSchema>;
 export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordFormSchema>;
+export type ResendVerificationFormValues = z.infer<
+  typeof resendVerificationFormSchema
+>;
 export type ResetPasswordFormValues = z.infer<typeof resetPasswordFormSchema>;

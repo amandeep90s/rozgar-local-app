@@ -19,7 +19,7 @@ export async function mapEmployerRepositoryErrors<T>(operation: () => Promise<T>
     }
     if (error instanceof EmployerIdentityChangeConflictError) {
       throw new ConflictException(
-        'Business name and type cannot be changed after verification submission',
+        'Business name and type cannot be changed while verification is pending, under review, or suspended',
       );
     }
     if (error instanceof EmployerVerificationDocumentNotFoundError) {

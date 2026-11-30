@@ -1,5 +1,4 @@
 import {
-  Body,
   Controller,
   Delete,
   Get,
@@ -9,18 +8,24 @@ import {
   Param,
   ParseUUIDPipe,
   Put,
-  Query,
   Req,
   StandardSchemaValidationPipe,
   UseGuards,
   UsePipes,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   jobSeekerProfileUpdateSchema,
   jobSeekerSkillsQuerySchema,
   applicationPageQuerySchema,
   createApplicationSchema,
   savedJobsQuerySchema,
+  jobSeekerProfileResponseSchema,
+  jobSeekerSkillsResponseSchema,
+  seekerApplicationListResponseSchema,
+  applicationResponseSchema,
+  savedJobListResponseSchema,
+  savedJobStateSchema,
   type CreateApplication,
   type JobSeekerProfileUpdate,
   type JobSeekerSkillsQuery,
@@ -31,8 +36,15 @@ import { JobSeekerAuthGuard } from '@/modules/job-seeker/guards/job-seeker-auth.
 import { JobSeekerProfileService } from '@/modules/job-seeker/services/job-seeker-profile.service.js';
 import { ApplicationService } from '@/modules/applications/application.service.js';
 import { SavedJobsService } from '@/modules/job-seeker/services/saved-jobs.service.js';
+import {
+  ApiValidatedBody,
+  ApiValidatedQuery,
+  ApiZodResponse,
+} from '@/openapi/schema-decorators.js';
 
 @Controller('job-seeker')
+@ApiTags('Job seeker')
+@ApiBearerAuth('access-token')
 @UsePipes(new StandardSchemaValidationPipe())
 @UseGuards(JobSeekerAuthGuard)
 export class JobSeekerProfileController {
@@ -43,15 +55,17 @@ export class JobSeekerProfileController {
   ) {}
 
   @Get('profile')
+  @ApiZodResponse(jobSeekerProfileResponseSchema)
   @Header('Cache-Control', 'no-store')
   get(@Req() request: JobSeekerRequest) {
     return this.profiles.findByUserId(request.user.id);
   }
 
   @Put('profile')
+  @ApiZodResponse(jobSeekerProfileResponseSchema)
   @Header('Cache-Control', 'no-store')
   save(
-    @Body({ schema: jobSeekerProfileUpdateSchema }) input: JobSeekerProfileUpdate,
+    @ApiValidatedBody(jobSeekerProfileUpdateSchema) input: JobSeekerProfileUpdate,
     @Req() request: JobSeekerRequest,
   ) {
     return this.profiles.save(request.user.id, input);
@@ -59,33 +73,37 @@ export class JobSeekerProfileController {
 
   @Post('profile/complete')
   @HttpCode(200)
+  @ApiZodResponse(jobSeekerProfileResponseSchema)
   @Header('Cache-Control', 'no-store')
   complete(@Req() request: JobSeekerRequest) {
     return this.profiles.complete(request.user.id);
   }
 
   @Get('skills')
+  @ApiZodResponse(jobSeekerSkillsResponseSchema)
   @Header('Cache-Control', 'no-store')
-  listSkills(@Query({ schema: jobSeekerSkillsQuerySchema }) query: JobSeekerSkillsQuery) {
+  listSkills(@ApiValidatedQuery(jobSeekerSkillsQuerySchema) query: JobSeekerSkillsQuery) {
     return this.profiles.listSkills(query);
   }
 
   @Post('jobs/:jobId/applications')
   @HttpCode(201)
+  @ApiZodResponse(applicationResponseSchema, 201)
   @Header('Cache-Control', 'no-store')
   apply(
     @Param('jobId', new ParseUUIDPipe({ version: 'all' })) jobId: string,
-    @Body({ schema: createApplicationSchema }) input: CreateApplication,
+    @ApiValidatedBody(createApplicationSchema) input: CreateApplication,
     @Req() request: JobSeekerRequest,
   ) {
     return this.applications.apply(request.user.id, jobId, input);
   }
 
   @Get('applications')
+  @ApiZodResponse(seekerApplicationListResponseSchema)
   @Header('Cache-Control', 'no-store')
   listApplications(
     @Req() request: JobSeekerRequest,
-    @Query({ schema: applicationPageQuerySchema })
+    @ApiValidatedQuery(applicationPageQuerySchema)
     query: { page: number; pageSize: number },
   ) {
     return this.applications.listForSeeker(request.user.id, query.page, query.pageSize);
@@ -93,6 +111,7 @@ export class JobSeekerProfileController {
 
   @Post('applications/:id/withdraw')
   @HttpCode(200)
+  @ApiZodResponse(applicationResponseSchema)
   @Header('Cache-Control', 'no-store')
   withdrawApplication(
     @Param('id', new ParseUUIDPipe({ version: 'all' })) id: string,
@@ -102,15 +121,17 @@ export class JobSeekerProfileController {
   }
 
   @Get('saved-jobs')
+  @ApiZodResponse(savedJobListResponseSchema)
   @Header('Cache-Control', 'no-store')
   listSavedJobs(
     @Req() request: JobSeekerRequest,
-    @Query({ schema: savedJobsQuerySchema }) query: SavedJobsQuery,
+    @ApiValidatedQuery(savedJobsQuerySchema) query: SavedJobsQuery,
   ) {
     return this.savedJobs.list(request.user.id, query);
   }
 
   @Get('saved-jobs/:jobId')
+  @ApiZodResponse(savedJobStateSchema)
   @Header('Cache-Control', 'no-store')
   savedJobState(
     @Req() request: JobSeekerRequest,
@@ -120,6 +141,7 @@ export class JobSeekerProfileController {
   }
 
   @Put('saved-jobs/:jobId')
+  @ApiZodResponse(savedJobStateSchema)
   @Header('Cache-Control', 'no-store')
   saveJob(
     @Req() request: JobSeekerRequest,
@@ -129,6 +151,7 @@ export class JobSeekerProfileController {
   }
 
   @Delete('saved-jobs/:jobId')
+  @ApiZodResponse(savedJobStateSchema)
   @Header('Cache-Control', 'no-store')
   removeSavedJob(
     @Req() request: JobSeekerRequest,

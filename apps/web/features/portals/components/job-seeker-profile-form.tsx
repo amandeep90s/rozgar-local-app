@@ -42,6 +42,8 @@ export function JobSeekerProfileForm({
       cityName: profile?.cityName ?? '',
       experienceLevel: profile?.experienceLevel ?? '',
       experienceSummary: profile?.experienceSummary ?? '',
+      educationSummary: profile?.educationSummary ?? '',
+      addressText: profile?.addressText ?? '',
       skillIds: profile?.skills.map((skill) => skill.id) ?? [],
     },
   });
@@ -62,6 +64,8 @@ export function JobSeekerProfileForm({
       const saved = await saveJobSeekerProfileAction({
         ...omitEmptyFields(values),
         experienceSummary: values.experienceSummary || null,
+        educationSummary: values.educationSummary || null,
+        addressText: values.addressText || null,
       });
       return saved.ok && complete ? completeJobSeekerProfileAction() : saved;
     });
@@ -74,12 +78,16 @@ export function JobSeekerProfileForm({
             control={form.control}
             name="fullName"
             label={t('fullName')}
+            requiredIndicator
+            requiredIndicatorDescription={t('requiredForCompletion')}
             autoComplete="name"
           />
           <FormInput
             control={form.control}
             name="phone"
             label={t('phone')}
+            requiredIndicator
+            requiredIndicatorDescription={t('requiredForCompletion')}
             type="tel"
             autoComplete="tel"
           />
@@ -87,6 +95,7 @@ export function JobSeekerProfileForm({
             control={form.control}
             stateName="stateName"
             cityName="cityName"
+            requiredForCompletion
             busy={state.busy}
             onStateChange={() => form.setValue('cityName', '', { shouldDirty: true })}
           />
@@ -94,6 +103,8 @@ export function JobSeekerProfileForm({
             control={form.control}
             name="experienceLevel"
             label={t('experienceLevel')}
+            requiredIndicator
+            requiredIndicatorDescription={t('requiredForCompletion')}
             placeholder={t('select')}
             emptyMessage={t('noMatchingOptions')}
             options={options.map((value) => ({ value, label: t(`experienceLevels.${value}`) }))}
@@ -104,6 +115,22 @@ export function JobSeekerProfileForm({
               name="experienceSummary"
               label={t('experienceSummary')}
               maxLength={2000}
+            />
+          </div>
+          <div className="md:col-span-2">
+            <FormTextarea
+              control={form.control}
+              name="educationSummary"
+              label={t('educationSummary')}
+              maxLength={2000}
+            />
+          </div>
+          <div className="md:col-span-2">
+            <FormTextarea
+              control={form.control}
+              name="addressText"
+              label={t('detailedAddress')}
+              maxLength={500}
             />
           </div>
         </fieldset>

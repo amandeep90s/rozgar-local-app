@@ -14,6 +14,7 @@ import {
 import { getTranslations } from 'next-intl/server';
 import { ApplyToJob } from './apply-to-job';
 import { SaveJobButton } from './save-job-button';
+import { ReportJobDialog } from './report-job-dialog';
 
 export async function PublicJobDetail({
   job,
@@ -186,6 +187,7 @@ export async function PublicJobDetail({
               <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
           )}
+          <ReportJobDialog jobId={job.id} employerId={job.employer.id} isSignedIn={isSignedIn} />
         </aside>
       </article>
     </main>

@@ -13,11 +13,13 @@ import { AuthLayout, PreviewSubmit } from '@/features/auth/auth-layout';
 import { FieldGroup } from '@/components/ui/field';
 import { registerAccount } from '@/features/auth/register-action';
 import { GoogleButton } from './google-button';
+import { ResendVerificationForm } from './resend-verification-form';
 
 export function RegisterForm({ googleError }: { googleError?: string }) {
   const t = useTranslations('Auth');
   const formatError = useAuthErrorMessage();
   const [result, setResult] = useState<'accepted' | 'invalid' | 'unavailable' | null>(null);
+  const [submittedEmail, setSubmittedEmail] = useState('');
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerFormSchema),
     defaultValues: { name: '', email: '', password: '', confirmPassword: '' },
@@ -31,16 +33,21 @@ export function RegisterForm({ googleError }: { googleError?: string }) {
       google={<GoogleButton mode="signup" role={role} />}
     >
       {result === 'accepted' ? (
-        <p role="status" className="text-sm leading-6">
-          {t('registerAccepted')}
-        </p>
+        <div className="space-y-6">
+          <p role="status" className="text-sm leading-6">
+            {t('registerAccepted')}
+          </p>
+          <ResendVerificationForm defaultEmail={submittedEmail} />
+        </div>
       ) : (
         <form
           method="post"
           noValidate
           onSubmit={form.handleSubmit(async ({ name, email, password, role }) => {
             setResult(null);
-            setResult(await registerAccount({ name, email, password, role }));
+            const outcome = await registerAccount({ name, email, password, role });
+            setResult(outcome);
+            if (outcome === 'accepted') setSubmittedEmail(email);
           })}
         >
           <FieldGroup>
@@ -48,6 +55,8 @@ export function RegisterForm({ googleError }: { googleError?: string }) {
               control={form.control}
               name="role"
               label={t('accountRole')}
+              requiredIndicator
+              aria-required
               description={t('roleHint')}
               placeholder={t('selectRole')}
               emptyMessage={t('noMatchingOptions')}
@@ -63,6 +72,8 @@ export function RegisterForm({ googleError }: { googleError?: string }) {
               formatError={formatError}
               name="name"
               label={t('name')}
+              requiredIndicator
+              aria-required="true"
               autoComplete="name"
             />
             <FormInput
@@ -70,6 +81,8 @@ export function RegisterForm({ googleError }: { googleError?: string }) {
               formatError={formatError}
               name="email"
               label={t('email')}
+              requiredIndicator
+              aria-required="true"
               type="email"
               autoComplete="email"
               placeholder="you@example.com"
@@ -79,6 +92,8 @@ export function RegisterForm({ googleError }: { googleError?: string }) {
               formatError={formatError}
               name="password"
               label={t('password')}
+              requiredIndicator
+              aria-required="true"
               showRequirements
               autoComplete="new-password"
             />
@@ -87,6 +102,8 @@ export function RegisterForm({ googleError }: { googleError?: string }) {
               formatError={formatError}
               name="confirmPassword"
               label={t('confirmPassword')}
+              requiredIndicator
+              aria-required="true"
               autoComplete="new-password"
             />
           </FieldGroup>

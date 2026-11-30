@@ -6,7 +6,8 @@ database package. Email/password registration, verification, sign-in, session
 management and password recovery are implemented but require deployment
 configuration and end-to-end testing. Google signup/sign-in and authenticated
 provider linking are implemented in code and also require configuration and
-end-to-end testing. Marketplace features are not implemented.
+end-to-end testing. Marketplace workflows are implemented in code but still
+require end-to-end validation.
 
 ## Prerequisites
 
@@ -44,21 +45,47 @@ as part of its build. Restart `pnpm dev` after changing a shared contract.
 
 ## Demo data
 
-After configuring `DATABASE_URL`, `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`,
+Use a **disposable development database**, never production or a database with
+real users. Apply the database migrations, install the workspace dependencies,
+and set `DATABASE_URL`, `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`,
 `SEED_EMPLOYER_EMAIL` / `SEED_EMPLOYER_PASSWORD`, and
-`SEED_JOB_SEEKER_EMAIL` / `SEED_JOB_SEEKER_PASSWORD` in the root `.env`, run:
+`SEED_JOB_SEEKER_EMAIL` / `SEED_JOB_SEEKER_PASSWORD` in the root `.env` or
+process environment. Use dedicated demo email addresses and passwords.
 
-```sh
-pnpm db:seed-demo-data
+On Windows, build the shared packages and seed master data before the demo
+records. For fresh-database setup, see the [demo seeding guide](docs/demo-seeding.md).
+
+```powershell
+npm --prefix packages\contracts run build
+npm --prefix packages\db run build
+npm --prefix packages\db run db:seed
+npm --prefix apps\api run seed:demo-data
 ```
 
-This command seeds job categories and skills, then creates or updates the
-three configured accounts plus a review-stage employer and a second seeker.
-The additional accounts use plus-address email aliases and the password of
-their corresponding configured account. It also seeds completed profiles,
-jobs across moderation/publication states, applications, saved jobs,
-notifications, and reports. The seeder is safe to rerun and writes only demo
-records associated with those accounts.
+The script creates three configured accounts plus a review-stage employer and a
+second seeker. The additional accounts use plus-address email aliases and
+their corresponding configured account's password. Emails are normalized to
+match login. Completed seekers receive fictional phone numbers; set
+`SEED_JOB_SEEKER_PHONE` and `SEED_SECOND_JOB_SEEKER_PHONE` if those numbers
+are already used.
+
+The verified employer has published, paused, expired and legacy moderation
+fixtures. The primary seeker has shortlisted and reviewing applications and a
+saved job; two published jobs have no seeded applications so either seeker can
+test applying. The second seeker has an applied application, and the admin
+can review seeded reports and employer verification status. No verification
+files or storage assets are created; document upload/download requires the
+separately approved and configured private-storage setup.
+
+The script refuses to alter existing email accounts by default. To rerun it,
+set `SEED_DEMO_ALLOW_EXISTING_USERS=true` **only after confirming every
+configured and derived address belongs to a dedicated demo account**. It
+resets their passwords, account/profile details, seeded jobs, saved-job,
+notification and report fixtures; existing applications and their histories
+are preserved. It refuses incompatible roles, inactive/deleted accounts and
+case-variant email collisions. Use a fresh disposable database when a clean
+application history is needed. The master-data command also updates category
+and skill names.
 
 Authentication requires a migrated database and `DATABASE_URL`, `WEB_BASE_URL`,
 `AUTH_MAIL_FROM`, `RESEND_API_KEY`, `AUTH_JWT_SECRET` and `AUTH_PROXY_SECRET` in

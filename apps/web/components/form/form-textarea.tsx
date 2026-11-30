@@ -16,6 +16,8 @@ export function FormTextarea<T extends FieldValues, N extends FieldPathByValue<T
   label,
   description,
   labelAction,
+  requiredIndicator,
+  requiredIndicatorDescription,
   disabled,
   formatError,
   group,
@@ -23,7 +25,18 @@ export function FormTextarea<T extends FieldValues, N extends FieldPathByValue<T
 }: FormFieldProps<T, N> & TextareaProps) {
   return (
     <FormField<T, N>
-      {...{ control, name, label, description, labelAction, disabled, formatError, group }}
+      {...{
+        control,
+        name,
+        label,
+        description,
+        labelAction,
+        requiredIndicator,
+        requiredIndicatorDescription,
+        disabled,
+        formatError,
+        group,
+      }}
     >
       {({ field, fieldState, id, describedBy }) => (
         <Textarea

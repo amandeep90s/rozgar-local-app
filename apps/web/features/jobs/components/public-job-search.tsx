@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { PublicJobListResponse } from '@repo/contracts';
 import {
+  ArrowLeft,
   ArrowRight,
   BadgeCheck,
   BriefcaseBusiness,
@@ -14,6 +15,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { getTranslations } from 'next-intl/server';
+import { publicJobSearchPageHref } from '../public-job-search-query';
 import { JobSearchLocationFields } from './job-search-location-fields';
 
 type Category = { id: string; name: string; slug: string };
@@ -34,8 +36,8 @@ export async function PublicJobSearch({
   const t = await getTranslations('PublicJobs.search');
   const detailT = await getTranslations('PublicJobs.detail');
   const searchValues = new URLSearchParams(currentQuery);
-  const nextParams = new URLSearchParams(currentQuery);
-  nextParams.set('page', String(initialResult.pageInfo.page + 1));
+  const previousHref = publicJobSearchPageHref(currentQuery, initialResult.pageInfo.page - 1);
+  const nextHref = publicJobSearchPageHref(currentQuery, initialResult.pageInfo.page + 1);
 
   return (
     <main className="container mx-auto w-full flex-1 px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
@@ -291,15 +293,26 @@ export async function PublicJobSearch({
           </ul>
         )}
 
-        {initialResult.pageInfo.hasNextPage && (
-          <div className="mt-7 flex justify-center">
-            <Link
-              href={`?${nextParams.toString()}`}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-auth-border bg-auth-surface px-5 text-sm font-semibold text-auth-foreground shadow-sm transition hover:border-auth-primary/25 hover:bg-auth-canvas"
-            >
-              {t('next')}
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
+        {(initialResult.pageInfo.page > 1 || initialResult.pageInfo.hasNextPage) && (
+          <div className="mt-7 flex justify-center gap-3">
+            {initialResult.pageInfo.page > 1 && (
+              <Link
+                href={previousHref}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-auth-border bg-auth-surface px-5 text-sm font-semibold text-auth-foreground shadow-sm transition hover:border-auth-primary/25 hover:bg-auth-canvas"
+              >
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                {t('previous')}
+              </Link>
+            )}
+            {initialResult.pageInfo.hasNextPage && (
+              <Link
+                href={nextHref}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-auth-border bg-auth-surface px-5 text-sm font-semibold text-auth-foreground shadow-sm transition hover:border-auth-primary/25 hover:bg-auth-canvas"
+              >
+                {t('next')}
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            )}
           </div>
         )}
       </section>

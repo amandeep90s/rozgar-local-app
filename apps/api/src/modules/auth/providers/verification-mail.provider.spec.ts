@@ -31,6 +31,17 @@ describe('VerificationMailProvider', () => {
     });
   });
 
+  it('sends a generic verification notice when no eligible token is issued', async () => {
+    await provider.send('user@example.com');
+
+    expect(delivery.send).toHaveBeenCalledWith({
+      to: 'user@example.com',
+      subject: 'Your RozgarLocal account',
+      text: expect.stringContaining('A request was made to verify an email address'),
+      html: expect.stringContaining('A request was made to verify an email address'),
+    });
+  });
+
   it('builds password-reset email content without handling transport', async () => {
     await provider.sendPasswordReset('user@example.com', 'reset-token');
 

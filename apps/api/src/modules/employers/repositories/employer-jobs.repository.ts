@@ -18,6 +18,6 @@ export abstract class EmployerJobsRepository {
   abstract transition(
     userId: string,
     id: string,
-    action: 'publish' | 'pause',
+    action: 'publish' | 'pause' | 'close' | 'fill',
   ): Promise<EmployerJobResponse>;
 }

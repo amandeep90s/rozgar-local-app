@@ -13,12 +13,26 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { RequiredIndicator } from '@/components/form/required-indicator';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import {
   deleteEmployerVerificationDocumentAction,
   submitEmployerVerificationAction,
   uploadEmployerVerificationDocumentAction,
 } from '@/features/portals/portal-actions';
+
+const documentTypes: EmployerDocumentType[] = [
+  'GST_CERTIFICATE',
+  'UDYAM_CERTIFICATE',
+  'SHOP_ESTABLISHMENT_REGISTRATION',
+  'TRADE_LICENSE',
+  'INCORPORATION_CERTIFICATE',
+  'BUSINESS_ADDRESS_PROOF',
+  'BUSINESS_BANK_PROOF',
+  'FSSAI_LICENSE',
+  'REPRESENTATIVE_AUTHORIZATION',
+  'OTHER',
+];
 
 export function EmployerVerification({
   verification,
@@ -29,6 +43,9 @@ export function EmployerVerification({
 }) {
   const t = useTranslations('Portal');
   const [documents, setDocuments] = useState(initialDocuments);
+  const [verificationStatus, setVerificationStatus] = useState(verification.verificationStatus);
+  const [verificationLevel, setVerificationLevel] = useState(verification.verificationLevel);
+  const [showReviewFeedback, setShowReviewFeedback] = useState(true);
   const [documentType, setDocumentType] = useState<EmployerDocumentType>('OTHER');
   const [file, setFile] = useState<File | null>(null);
   const [evidenceConfirmed, setEvidenceConfirmed] = useState(false);
@@ -54,7 +71,7 @@ export function EmployerVerification({
     setError('');
     setMessage('');
     try {
-      const base64Data = await fileToBase64(file);
+      const base64Data = await fileToBase64(file, t('documentReadFailed'));
       const result = await uploadEmployerVerificationDocumentAction({
         documentType,
         evidencePolicyConfirmed: true,
@@ -70,7 +87,14 @@ export function EmployerVerification({
       setFile(null);
       setFileInputKey((current) => current + 1);
       setEvidenceConfirmed(false);
-      setMessage(t('documentUploaded'));
+      if (['VERIFIED', 'UNDER_REVIEW'].includes(verificationStatus)) {
+        setVerificationStatus('PENDING');
+        setVerificationLevel('NONE');
+        setShowReviewFeedback(false);
+        setMessage(t('evidenceChangeSubmitted'));
+      } else {
+        setMessage(t('documentUploaded'));
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t('documentRequired'));
     } finally {
@@ -103,10 +127,18 @@ export function EmployerVerification({
     }
     setDocuments((current) => current.filter((document) => document.id !== documentId));
     setEvidenceConfirmed(false);
-    setMessage(t('documentRemoved'));
+    if (verificationStatus === 'UNDER_REVIEW') {
+      setVerificationStatus('PENDING');
+      setVerificationLevel('NONE');
+      setShowReviewFeedback(false);
+      setMessage(t('evidenceChangeSubmitted'));
+    } else {
+      setMessage(t('documentRemoved'));
+    }
   }
 
-  const canChangeDocuments = !['VERIFIED', 'SUSPENDED'].includes(verification.verificationStatus);
+  const canDeleteDocuments = !['VERIFIED', 'SUSPENDED'].includes(verificationStatus);
+  const canUploadDocuments = verificationStatus !== 'SUSPENDED';
 
   return (
     <div className="space-y-6">
@@ -129,12 +161,12 @@ export function EmployerVerification({
             <p className="mt-2 text-sm text-white/75">
               {t('verificationLevel')}:{' '}
               <span className="font-semibold text-white">
-                {t(`verificationLevels.${verification.verificationLevel}`)}
+                {t(`verificationLevels.${verificationLevel}`)}
               </span>
             </p>
           </div>
           <Badge className="h-7 border border-white/20 bg-white/10 px-3 text-white shadow-none">
-            {t(`verificationStatuses.${verification.verificationStatus}`)}
+            {t(`verificationStatuses.${verificationStatus}`)}
           </Badge>
         </div>
       </section>
@@ -152,7 +184,7 @@ export function EmployerVerification({
         </p>
       </div>
 
-      {(verification.rejectionReason || verification.verificationNote) && (
+      {showReviewFeedback && (verification.rejectionReason || verification.verificationNote) && (
         <div className="grid gap-3 lg:grid-cols-2">
           {verification.rejectionReason && (
             <div className="rounded-2xl border border-destructive/20 bg-destructive/5 p-4">
@@ -217,14 +249,14 @@ export function EmployerVerification({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-auth-foreground">
-                      {document.originalName ?? document.documentType}
+                      {document.originalName ?? t(`documentTypes.${document.documentType}`)}
                     </p>
                     <p className="mt-1 text-xs text-auth-muted">
-                      {document.reviewStatus}
+                      {t(`documentStatuses.${document.reviewStatus}`)}
                       {document.reviewNote ? ` · ${document.reviewNote}` : ''}
                     </p>
                   </div>
-                  {canChangeDocuments && (
+                  {canDeleteDocuments && (
                     <Button
                       type="button"
                       variant="ghost"
@@ -250,7 +282,7 @@ export function EmployerVerification({
           </CardContent>
         </Card>
 
-        {canChangeDocuments && (
+        {canUploadDocuments && (
           <Card className="overflow-hidden rounded-3xl border-auth-border/80 shadow-sm shadow-auth-foreground/2.5">
             <CardHeader className="border-b border-auth-border/70 bg-auth-canvas/35 p-5 sm:p-6">
               <div className="flex items-center gap-3">
@@ -264,36 +296,32 @@ export function EmployerVerification({
               </div>
             </CardHeader>
             <CardContent className="space-y-4 p-5 sm:p-6">
+              <label htmlFor="verification-document-type" className="text-sm font-medium">
+                {t('documentType')}
+                <RequiredIndicator />
+              </label>
               <NativeSelect
-                aria-label={t('documentType')}
+                id="verification-document-type"
+                aria-required="true"
                 value={documentType}
                 onChange={(event) => setDocumentType(event.target.value as EmployerDocumentType)}
                 className="w-full **:data-[slot=native-select]:h-11 **:data-[slot=native-select]:rounded-xl"
               >
-                <NativeSelectOption value="GST_CERTIFICATE">GST certificate</NativeSelectOption>
-                <NativeSelectOption value="UDYAM_CERTIFICATE">UDYAM certificate</NativeSelectOption>
-                <NativeSelectOption value="SHOP_ESTABLISHMENT_REGISTRATION">
-                  Shop establishment
-                </NativeSelectOption>
-                <NativeSelectOption value="TRADE_LICENSE">Trade license</NativeSelectOption>
-                <NativeSelectOption value="INCORPORATION_CERTIFICATE">
-                  Incorporation certificate
-                </NativeSelectOption>
-                <NativeSelectOption value="BUSINESS_ADDRESS_PROOF">
-                  Business address proof
-                </NativeSelectOption>
-                <NativeSelectOption value="BUSINESS_BANK_PROOF">
-                  Business bank proof
-                </NativeSelectOption>
-                <NativeSelectOption value="FSSAI_LICENSE">FSSAI license</NativeSelectOption>
-                <NativeSelectOption value="REPRESENTATIVE_AUTHORIZATION">
-                  Representative authorization
-                </NativeSelectOption>
-                <NativeSelectOption value="OTHER">Other</NativeSelectOption>
+                {documentTypes.map((type) => (
+                  <NativeSelectOption key={type} value={type}>
+                    {t(`documentTypes.${type}`)}
+                  </NativeSelectOption>
+                ))}
               </NativeSelect>
+              <label htmlFor="verification-document-file" className="text-sm font-medium">
+                {t('documentFileLabel')}
+                <RequiredIndicator />
+              </label>
               <Input
                 key={fileInputKey}
+                id="verification-document-file"
                 type="file"
+                aria-required="true"
                 accept="application/pdf,image/jpeg,image/png,image/webp"
                 disabled={busy}
                 onChange={(event) => setFile(event.target.files?.[0] ?? null)}
@@ -307,12 +335,16 @@ export function EmployerVerification({
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-auth-border bg-auth-canvas/40 p-3.5 text-sm leading-5 text-auth-muted transition hover:border-auth-primary/25">
                 <Checkbox
                   id="verification-evidence-confirmation"
+                  aria-required="true"
                   checked={evidenceConfirmed}
                   onCheckedChange={(checked) => setEvidenceConfirmed(checked === true)}
                   disabled={busy}
                   className="mt-0.5"
                 />
-                <span>{t('noAadhaarConfirmation')}</span>
+                <span>
+                  {t('noAadhaarConfirmation')}
+                  <RequiredIndicator />
+                </span>
               </label>
               <Button
                 type="button"
@@ -328,7 +360,7 @@ export function EmployerVerification({
         )}
       </div>
 
-      {['NOT_SUBMITTED', 'REJECTED', 'NEEDS_MORE_INFO'].includes(verification.verificationStatus) &&
+      {['NOT_SUBMITTED', 'REJECTED', 'NEEDS_MORE_INFO'].includes(verificationStatus) &&
         documents.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-auth-primary/15 bg-auth-primary/5 p-5 sm:p-6">
             <div className="flex items-center gap-3">
@@ -354,10 +386,10 @@ export function EmployerVerification({
   );
 }
 
-function fileToBase64(file: File): Promise<string> {
+function fileToBase64(file: File, readErrorMessage: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('The document could not be read.'));
+    reader.onerror = () => reject(new Error(readErrorMessage));
     reader.onload = () => {
       const result = String(reader.result ?? '');
       const comma = result.indexOf(',');

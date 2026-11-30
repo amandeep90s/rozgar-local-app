@@ -64,6 +64,9 @@ compensation, publication lifecycle, and moderation metadata.
 - Legal status transitions and public visibility rules belong in application
   logic; a stored status alone does not enforce them.
 - `FILLED` distinguishes a filled vacancy from a listing otherwise `CLOSED`.
+- Employer close and fill actions set `closedAt`; expiry is materialized when an
+  employer loads or acts on their listings, while public queries exclude expired
+  dates regardless of the stored status.
 
 See the [database table index](./README.md) and
 [Prisma schema](../../../packages/db/prisma/schema.prisma).

@@ -20,12 +20,14 @@ export function ProfileLocationFields<T extends FieldValues>({
   cityName,
   onStateChange,
   busy,
+  requiredForCompletion = false,
 }: {
   control: Control<T>;
   stateName: FieldPathByValue<T, string>;
   cityName: FieldPathByValue<T, string>;
   onStateChange: () => void;
   busy: boolean;
+  requiredForCompletion?: boolean;
 }) {
   const t = useTranslations('Portal');
   const stateValue = useWatch({ control, name: stateName });
@@ -46,6 +48,10 @@ export function ProfileLocationFields<T extends FieldValues>({
         control={control}
         name={stateName}
         label={t('stateName')}
+        requiredIndicator={requiredForCompletion}
+        requiredIndicatorDescription={
+          requiredForCompletion ? t('requiredForCompletion') : undefined
+        }
         placeholder={t('selectState')}
         emptyMessage={t('noLocationMatches')}
         options={withCurrent(states.data, state)}
@@ -56,6 +62,10 @@ export function ProfileLocationFields<T extends FieldValues>({
         control={control}
         name={cityName}
         label={t('cityName')}
+        requiredIndicator={requiredForCompletion}
+        requiredIndicatorDescription={
+          requiredForCompletion ? t('requiredForCompletion') : undefined
+        }
         placeholder={t('selectCity')}
         emptyMessage={t('noLocationMatches')}
         options={withCurrent(cities.data, city)}

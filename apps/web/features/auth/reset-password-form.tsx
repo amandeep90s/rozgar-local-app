@@ -46,6 +46,8 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
               formatError={formatError}
               name="password"
               label={t('newPassword')}
+              requiredIndicator
+              aria-required="true"
               showRequirements
               autoComplete="new-password"
             />
@@ -54,6 +56,8 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
               formatError={formatError}
               name="confirmPassword"
               label={t('confirmPassword')}
+              requiredIndicator
+              aria-required="true"
               autoComplete="new-password"
             />
           </FieldGroup>
