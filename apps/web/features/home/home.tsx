@@ -1,10 +1,10 @@
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import { Input } from '@/components/ui/input';
 import { getApiHealth } from '@/features/home/api-health';
 import {
   ArrowDown,
   ArrowRight,
+  ArrowUpRight,
   BriefcaseBusiness,
+  Check,
   MapPin,
   Search,
   ShieldCheck,
@@ -29,27 +29,35 @@ export default async function Home() {
       <section className="relative isolate overflow-hidden bg-auth-canvas">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-32 -right-36 -z-10 size-136 rounded-full bg-auth-primary/10 blur-3xl"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_78%_18%,color-mix(in_oklab,var(--auth-primary)_14%,transparent),transparent_34%),radial-gradient(ellipse_at_8%_76%,color-mix(in_oklab,var(--auth-primary)_8%,transparent),transparent_38%)]"
         />
-        <div className="container mx-auto grid gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center lg:gap-16 lg:px-8 lg:py-28">
-          <div className="max-w-2xl">
-            <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-auth-border bg-auth-surface px-4 py-2 text-sm font-medium text-auth-primary shadow-sm">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 [background-image:linear-gradient(to_right,var(--auth-border)_1px,transparent_1px),linear-gradient(to_bottom,var(--auth-border)_1px,transparent_1px)] [mask-image:linear-gradient(to_bottom,black,transparent_75%)] [background-size:52px_52px] opacity-[0.18]"
+        />
+
+        <div className="container mx-auto grid w-full gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-16 lg:px-8 lg:py-24 xl:py-28">
+          <div className="relative z-10 max-w-2xl">
+            <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-auth-border bg-auth-surface/90 px-4 py-2 text-sm font-medium text-auth-primary shadow-sm shadow-auth-foreground/5 backdrop-blur">
               <Sparkles className="size-4" aria-hidden="true" />
               {t('eyebrow')}
             </p>
-            <h1 className="text-4xl leading-[1.12] font-semibold tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 className="text-4xl leading-[1.08] font-semibold tracking-[-0.045em] text-balance sm:text-5xl lg:text-6xl xl:text-7xl">
               {t('title')}
             </h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-auth-muted sm:text-lg sm:leading-8">
               {t('intro')}
             </p>
-            <div className="mt-9 flex flex-wrap items-center gap-3">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 href="/register"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-auth-primary px-6 py-3 text-sm font-semibold text-auth-primary-foreground shadow-sm transition hover:bg-auth-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-primary"
+                className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-auth-primary px-6 py-3 text-sm font-semibold text-auth-primary-foreground shadow-lg shadow-auth-primary/20 transition duration-200 hover:-translate-y-0.5 hover:bg-auth-primary-hover hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-primary"
               >
                 {auth('createAccount')}
-                <ArrowRight className="size-4" aria-hidden="true" />
+                <ArrowRight
+                  className="size-4 transition-transform group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
               </Link>
               <Link
                 href="#how-it-works"
@@ -59,62 +67,114 @@ export default async function Home() {
                 <ArrowDown className="size-4" aria-hidden="true" />
               </Link>
             </div>
+
+            <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-sm text-auth-muted">
+              <span className="inline-flex items-center gap-2">
+                <Check className="size-4 text-auth-primary" aria-hidden="true" />
+                {t('forJobSeekers')}
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <Check className="size-4 text-auth-primary" aria-hidden="true" />
+                {t('forEmployers')}
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <MapPin className="size-4 text-auth-primary" aria-hidden="true" />
+                Punjab
+              </span>
+            </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-xl">
+          <div className="relative mx-auto w-full max-w-xl lg:mr-0">
             <div
               aria-hidden="true"
-              className="absolute -inset-4 -rotate-2 rounded-[2rem] bg-auth-primary/10 sm:-inset-6"
+              className="absolute -inset-4 rotate-2 rounded-[2.5rem] bg-auth-primary/10 sm:-inset-6 sm:rotate-3"
             />
-            <div className="relative rounded-[1.75rem] border border-auth-border bg-auth-surface p-5 shadow-xl shadow-auth-foreground/5 sm:p-8">
-              <div className="flex items-center gap-4">
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-auth-primary/10 text-auth-primary">
-                  <Search className="size-6" aria-hidden="true" />
+            <div className="relative overflow-hidden rounded-[2rem] border border-auth-border bg-auth-surface p-5 shadow-2xl shadow-auth-foreground/10 sm:p-7">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-28 -right-20 size-64 rounded-full bg-auth-primary/10 blur-3xl"
+              />
+              <div className="relative flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <span className="flex size-12 items-center justify-center rounded-2xl bg-auth-primary text-auth-primary-foreground shadow-md shadow-auth-primary/20">
+                    <BriefcaseBusiness className="size-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-xs font-semibold tracking-[0.16em] text-auth-primary uppercase">
+                      RozgarLocal
+                    </p>
+                    <h2 className="mt-1 text-lg font-semibold tracking-tight sm:text-xl">
+                      {t('searchTitle')}
+                    </h2>
+                  </div>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-auth-border bg-auth-canvas px-3 py-1.5 text-xs font-medium text-auth-muted">
+                  <span className="size-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+                  {t('unavailable')}
                 </span>
-                <div>
-                  <h2 className="text-xl font-semibold">{t('searchTitle')}</h2>
-                  <p className="mt-1 text-sm leading-6 text-auth-muted">{t('keyword')}</p>
+              </div>
+
+              <div className="relative mt-6 overflow-hidden rounded-2xl bg-[#163c2b] p-5 text-white sm:p-6">
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 [background-image:radial-gradient(circle_at_82%_30%,rgba(124,210,163,.35),transparent_34%),linear-gradient(135deg,transparent_44%,rgba(255,255,255,.08)_45%,transparent_46%)] opacity-60"
+                />
+                <div className="relative flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-emerald-100/80">{t('eyebrow')}</p>
+                    <p className="mt-2 max-w-xs text-xl leading-snug font-semibold tracking-tight sm:text-2xl">
+                      {t('discoverDescription')}
+                    </p>
+                  </div>
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-emerald-100 ring-1 ring-white/10">
+                    <MapPin className="size-5" aria-hidden="true" />
+                  </span>
+                </div>
+                <div className="relative mt-6 flex items-center gap-2 text-xs font-medium text-emerald-100/80">
+                  <span className="h-px flex-1 bg-white/20" />
+                  Punjab
+                  <span className="h-px flex-1 bg-white/20" />
                 </div>
               </div>
-              <p
-                id="search-preview"
-                className="mt-6 rounded-2xl bg-auth-canvas px-4 py-3 text-sm leading-6 text-auth-muted"
-              >
-                {t('searchPreview')}
-              </p>
-              <div className="mt-6 grid gap-4">
-                <div className="space-y-2">
-                  <label htmlFor="job-keyword" className="text-sm font-medium">
-                    {t('keyword')}
-                  </label>
-                  <Input
-                    id="job-keyword"
-                    placeholder={t('keywordPlaceholder')}
-                    aria-describedby="search-preview"
-                    className="h-12 border-auth-border bg-auth-surface px-4 text-auth-foreground placeholder:text-auth-muted dark:bg-auth-surface"
-                    disabled
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="job-location" className="text-sm font-medium">
-                    {t('location')}
-                  </label>
-                  <InputGroup className="h-12 rounded-xl border-auth-border bg-auth-surface dark:bg-auth-surface">
-                    <InputGroupInput
-                      id="job-location"
-                      placeholder={t('locationPlaceholder')}
-                      aria-describedby="search-preview"
-                      className="h-12 text-auth-foreground placeholder:text-auth-muted dark:bg-auth-surface"
-                      disabled
-                    />
-                    <InputGroupAddon className="text-auth-muted">
-                      <MapPin className="size-4" aria-hidden="true" />
-                    </InputGroupAddon>
-                  </InputGroup>
+
+              <div className="mt-5 rounded-2xl border border-auth-border bg-auth-canvas/75 p-4 sm:p-5">
+                <div className="flex items-start gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-auth-surface text-auth-primary shadow-sm">
+                    <Search className="size-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold">{t('keyword')}</p>
+                      <span className="rounded-full bg-auth-primary/10 px-2.5 py-1 text-xs font-semibold text-auth-primary">
+                        {t('forJobSeekers')}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm leading-6 text-auth-muted">{t('searchPreview')}</p>
+                  </div>
                 </div>
                 <Link
                   href="/jobs"
-                  className="h-auto min-h-12 w-full rounded-full bg-auth-primary px-4 py-3 text-center font-medium whitespace-normal text-auth-primary-foreground"
+                  className="group mt-4 flex min-h-11 items-center justify-between gap-3 rounded-xl border border-auth-border bg-auth-surface px-4 py-3 text-sm font-semibold transition hover:border-auth-primary/40 hover:shadow-md"
+                >
+                  <span className="flex items-center gap-2 text-auth-muted">
+                    <MapPin className="size-4 text-auth-primary" aria-hidden="true" />
+                    {t('locationPlaceholder')}
+                  </span>
+                  <ArrowUpRight
+                    className="size-4 text-auth-primary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </div>
+
+              <div className="mt-5 flex items-center justify-between gap-4 border-t border-auth-border pt-4 text-xs text-auth-muted">
+                <span className="inline-flex items-center gap-2">
+                  <ShieldCheck className="size-4 text-auth-primary" aria-hidden="true" />
+                  {t('forEmployers')}
+                </span>
+                <Link
+                  href="/jobs"
+                  className="font-semibold text-auth-primary transition hover:text-auth-primary-hover"
                 >
                   {t('searchJobs')}
                 </Link>
@@ -124,31 +184,43 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="how-it-works" className="bg-auth-surface">
+      <section id="how-it-works" className="relative bg-auth-surface">
         <div className="container mx-auto px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-semibold text-auth-primary">{t('forJobSeekers')}</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-              {t('howItWorks')}
-            </h2>
-            <p className="mx-auto mt-4 max-w-2xl leading-7 text-auth-muted">{t('journeyIntro')}</p>
+          <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
+            <div>
+              <p className="inline-flex items-center gap-2 text-sm font-semibold text-auth-primary">
+                <span className="h-px w-8 bg-auth-primary" />
+                {t('forJobSeekers')}
+              </p>
+              <h2 className="mt-4 max-w-lg text-3xl leading-tight font-semibold tracking-[-0.035em] sm:text-4xl">
+                {t('howItWorks')}
+              </h2>
+            </div>
+            <p className="max-w-2xl text-base leading-7 text-auth-muted sm:text-lg sm:leading-8 lg:justify-self-end">
+              {t('journeyIntro')}
+            </p>
           </div>
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
+
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
             {steps.map(({ icon: Icon, title, description }, index) => (
               <article
                 key={title}
-                className="group rounded-3xl border border-auth-border bg-auth-surface p-6 transition duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-auth-foreground/5 sm:p-7"
+                className="group relative min-h-56 overflow-hidden rounded-3xl border border-auth-border bg-auth-canvas p-6 transition duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-auth-foreground/5 sm:p-7"
               >
-                <div className="flex items-center justify-between">
-                  <span className="flex size-12 items-center justify-center rounded-2xl bg-auth-canvas text-auth-primary transition group-hover:bg-auth-primary group-hover:text-auth-primary-foreground">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-8 -bottom-10 size-36 rounded-full bg-auth-primary/5 transition duration-300 group-hover:scale-125"
+                />
+                <div className="relative flex items-center justify-between">
+                  <span className="flex size-12 items-center justify-center rounded-2xl bg-auth-surface text-auth-primary shadow-sm ring-1 ring-auth-border/70 transition group-hover:bg-auth-primary group-hover:text-auth-primary-foreground">
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
-                  <span className="text-sm font-semibold text-auth-muted/70 tabular-nums">
+                  <span className="font-mono text-sm font-semibold tracking-widest text-auth-muted/70 tabular-nums">
                     0{index + 1}
                   </span>
                 </div>
-                <h3 className="mt-7 text-lg font-semibold">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-auth-muted">{description}</p>
+                <h3 className="relative mt-8 text-lg font-semibold tracking-tight">{title}</h3>
+                <p className="relative mt-2 text-sm leading-6 text-auth-muted">{description}</p>
               </article>
             ))}
           </div>
@@ -156,33 +228,36 @@ export default async function Home() {
       </section>
 
       <section id="for-employers" className="bg-auth-canvas">
-        <div className="container mx-auto px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-          <div className="relative isolate overflow-hidden rounded-[2rem] bg-[#173b2a] px-6 py-9 text-white sm:px-10 sm:py-12 lg:px-14">
+        <div className="container mx-auto px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+          <div className="relative isolate overflow-hidden rounded-[2rem] bg-[#143927] px-6 py-9 text-white shadow-xl shadow-[#143927]/15 sm:px-10 sm:py-12 lg:px-14 lg:py-14">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-28 -right-24 -z-10 size-96 rounded-full bg-emerald-300/15 blur-3xl"
+              className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_50%,rgba(93,185,128,.32),transparent_35%),linear-gradient(110deg,transparent_50%,rgba(255,255,255,.06))]"
             />
-            <div className="flex flex-col gap-7 md:flex-row md:items-center md:justify-between">
-              <div className="flex gap-5">
-                <span className="hidden size-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-emerald-100 sm:flex">
+            <div className="flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
+              <div className="flex max-w-3xl gap-5">
+                <span className="hidden size-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-emerald-100 ring-1 ring-white/10 sm:flex">
                   <ShieldCheck className="size-6" aria-hidden="true" />
                 </span>
                 <div>
                   <p className="text-sm font-semibold text-emerald-200">{t('forEmployers')}</p>
-                  <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+                  <h2 className="mt-2 text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
                     {t('employerTitle')}
                   </h2>
-                  <p className="mt-3 max-w-3xl leading-7 text-white/75">
+                  <p className="mt-3 max-w-2xl leading-7 text-white/75">
                     {t('employerDescription')}
                   </p>
                 </div>
               </div>
               <Link
                 href="/register"
-                className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 self-start rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#173b2a] transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:self-center"
+                className="group inline-flex min-h-12 shrink-0 items-center justify-center gap-3 self-start rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#143927] transition hover:-translate-y-0.5 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:self-center"
               >
                 {auth('createAccount')}
-                <ArrowRight className="size-4" aria-hidden="true" />
+                <ArrowRight
+                  className="size-4 transition-transform group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
               </Link>
             </div>
           </div>
@@ -190,7 +265,7 @@ export default async function Home() {
       </section>
 
       <section className="border-t border-auth-border bg-auth-surface">
-        <div className="container mx-auto flex flex-col gap-3 px-4 py-7 text-sm text-auth-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <div className="container mx-auto flex flex-col gap-3 px-4 py-6 text-sm text-auth-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <p>{t('description')}</p>
           <div className="flex flex-col gap-1 sm:items-end">
             <p role="status" className="font-medium text-auth-foreground">
