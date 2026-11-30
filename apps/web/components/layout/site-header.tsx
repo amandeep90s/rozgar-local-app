@@ -49,7 +49,10 @@ export async function SiteHeader() {
         </nav>
         <div className="order-2 ml-auto flex flex-wrap items-center gap-2 sm:order-3 sm:ml-0 sm:gap-3">
           {session.state === 'signed-in' || session.state === 'refresh-needed' ? (
-            <SessionControls refreshNeeded={session.state === 'refresh-needed'} />
+            <SessionControls
+              refreshNeeded={session.state === 'refresh-needed'}
+              role={session.state === 'signed-in' ? session.user.role : undefined}
+            />
           ) : (
             <div className="flex items-center gap-1">
               {session.state === 'unavailable' && (
