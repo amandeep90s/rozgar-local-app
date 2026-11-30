@@ -3,7 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronDown, LogOut } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, LogOut } from 'lucide-react';
+import Link from 'next/link';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -18,10 +19,11 @@ import { refreshSession, signOut } from './session-actions';
 
 type SessionControlsProps = {
   refreshNeeded: boolean;
+  role?: 'JOB_SEEKER' | 'EMPLOYER' | 'ADMIN';
   account?: { name: string | null; email: string };
 };
 
-export function SessionControls({ refreshNeeded, account }: SessionControlsProps) {
+export function SessionControls({ refreshNeeded, role, account }: SessionControlsProps) {
   const t = useTranslations('Auth');
   const adminT = useTranslations('Admin');
   const router = useRouter();
@@ -72,6 +74,8 @@ export function SessionControls({ refreshNeeded, account }: SessionControlsProps
   }
 
   const accountLabel = account?.name?.trim() || account?.email || adminT('adminConsole');
+  const dashboardHref =
+    role === 'ADMIN' ? '/admin' : role === 'EMPLOYER' ? '/employer' : role ? '/job-seeker' : null;
   const initials = accountLabel
     .split(/[\s@._-]+/)
     .filter(Boolean)
@@ -81,6 +85,15 @@ export function SessionControls({ refreshNeeded, account }: SessionControlsProps
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {dashboardHref && !account && (
+        <Link
+          href={dashboardHref}
+          className="inline-flex min-h-10 items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-auth-foreground transition hover:bg-auth-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-primary"
+        >
+          <LayoutDashboard className="size-4" aria-hidden="true" />
+          {adminT('dashboard')}
+        </Link>
+      )}
       {refreshNeeded && (
         <button
           type="button"
