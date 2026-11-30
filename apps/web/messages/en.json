@@ -108,6 +108,8 @@
       "workMode": "Work mode",
       "experience": "Experience",
       "openings": "Openings",
+      "workingHours": "Working hours",
+      "shiftDetails": "Shift details",
       "salary": "Salary",
       "negotiable": "Negotiable",
       "notDisclosed": "Not disclosed",
