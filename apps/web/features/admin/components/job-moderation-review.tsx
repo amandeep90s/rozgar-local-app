@@ -20,6 +20,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Textarea } from '@/components/ui/textarea';
+import { RequiredIndicator } from '@/components/form/required-indicator';
 import { getAdminJobAction, moderateAdminJobAction } from '@/features/admin/admin-actions';
 import {
   useAdminErrorMessage,
@@ -155,9 +156,11 @@ export function JobModerationReview({ initialData }: { initialData: AdminJobDeta
           <CardContent className="space-y-3">
             <label htmlFor="moderation-reason" className="text-sm font-medium">
               {t('moderationReason')}
+              <RequiredIndicator />
             </label>
             <Textarea
               id="moderation-reason"
+              aria-required="true"
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               maxLength={2000}

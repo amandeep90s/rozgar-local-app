@@ -180,7 +180,7 @@ describe('PrismaEmployerJobsRepository', () => {
   const tx = {
     $queryRaw: vi.fn(),
     employerProfile: { findUnique: vi.fn() },
-    job: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
+    job: { create: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn() },
     jobCategory: { findFirst: vi.fn() },
     skill: { count: vi.fn() },
     jobSkill: { deleteMany: vi.fn(), createMany: vi.fn() },
@@ -193,6 +193,7 @@ describe('PrismaEmployerJobsRepository', () => {
     vi.resetAllMocks();
     prisma.client.$transaction.mockImplementation((operation) => operation(tx));
     tx.employerProfile.findUnique.mockResolvedValue({ id: 'employer-id', completedAt: new Date() });
+    tx.job.findMany.mockResolvedValue([]);
     const module = await Test.createTestingModule({
       providers: [PrismaEmployerJobsRepository, { provide: PrismaService, useValue: prisma }],
     }).compile();
@@ -363,5 +364,124 @@ describe('PrismaEmployerJobsRepository', () => {
     await expect(repository.transition('user-id', 'job-id', 'pause')).resolves.toMatchObject({
       status: 'PAUSED',
     });
+  });
+
+  it.each([
+    ['close', 'PUBLISHED', 'CLOSED', 'JOB_CLOSE'],
+    ['fill', 'PAUSED', 'FILLED', 'JOB_FILL'],
+  ] as const)(
+    'allows employers to %s an active job and records the transition',
+    async (action, fromStatus, status, auditAction) => {
+      tx.job.findFirst.mockResolvedValue({ status: fromStatus, expiresAt: null });
+      tx.job.update.mockResolvedValue({
+        ...draft,
+        id: 'job-id',
+        status,
+        skills: [],
+        salaryMin: null,
+        salaryMax: null,
+        expiresAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      await expect(repository.transition('user-id', 'job-id', action)).resolves.toMatchObject({
+        status,
+      });
+      expect(tx.job.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { status, closedAt: expect.any(Date) } }),
+      );
+      expect(tx.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            actorId: 'user-id',
+            action: auditAction,
+            entityType: 'JOB',
+            entityId: 'job-id',
+            metadata: { fromStatus, status },
+          },
+        }),
+      );
+    },
+  );
+
+  it('expires overdue published and paused jobs when employer lifecycle data is accessed', async () => {
+    tx.employerProfile.findUnique.mockResolvedValue({
+      id: 'employer-id',
+      completedAt: new Date(),
+      verificationStatus: 'VERIFIED',
+    });
+    tx.job.findMany.mockResolvedValue([{ id: 'job-id', status: 'PAUSED' }]);
+    tx.job.findFirst.mockResolvedValue({ status: 'EXPIRED', expiresAt: new Date('2000-01-01') });
+    tx.job.update.mockResolvedValue({
+      ...draft,
+      id: 'job-id',
+      status: 'CLOSED',
+      skills: [],
+      salaryMin: null,
+      salaryMax: null,
+      expiresAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    await repository.transition('user-id', 'job-id', 'close');
+
+    expect(tx.job.update).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ where: { id: 'job-id' }, data: { status: 'EXPIRED' } }),
+    );
+    expect(tx.auditLog.create).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        data: expect.objectContaining({
+          action: 'JOB_EXPIRE',
+          entityId: 'job-id',
+          metadata: { fromStatus: 'PAUSED', status: 'EXPIRED' },
+        }),
+      }),
+    );
+  });
+
+  it('allows an expired job to be republished only with a future expiry date', async () => {
+    tx.employerProfile.findUnique.mockResolvedValue({
+      id: 'employer-id',
+      completedAt: new Date(),
+      verificationStatus: 'VERIFIED',
+    });
+    tx.job.findFirst.mockResolvedValue({ status: 'EXPIRED', expiresAt: new Date('2000-01-01') });
+    await expect(repository.transition('user-id', 'job-id', 'publish')).rejects.toBeInstanceOf(
+      EmployerJobInputError,
+    );
+
+    tx.job.findFirst.mockResolvedValue({
+      status: 'EXPIRED',
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    tx.job.update.mockResolvedValue({
+      ...draft,
+      id: 'job-id',
+      status: 'PUBLISHED',
+      skills: [],
+      salaryMin: null,
+      salaryMax: null,
+      expiresAt: new Date(Date.now() + 60_000),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    await expect(repository.transition('user-id', 'job-id', 'publish')).resolves.toMatchObject({
+      status: 'PUBLISHED',
+    });
+  });
+
+  it('rejects close and fill transitions from draft jobs', async () => {
+    tx.job.findFirst.mockResolvedValue({ status: 'DRAFT', expiresAt: null });
+    await expect(repository.transition('user-id', 'job-id', 'close')).rejects.toBeInstanceOf(
+      EmployerJobConflictError,
+    );
+    await expect(repository.transition('user-id', 'job-id', 'fill')).rejects.toBeInstanceOf(
+      EmployerJobConflictError,
+    );
+    expect(tx.job.update).not.toHaveBeenCalled();
   });
 });

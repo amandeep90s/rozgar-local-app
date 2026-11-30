@@ -3,7 +3,12 @@ import type { ExecutionContext } from '@nestjs/common';
 import { createHmac } from 'node:crypto';
 import type { Request } from 'express';
 
-const ACCOUNT_THROTTLED_PATHS = new Set(['/auth/login', '/auth/register', '/auth/forgot-password']);
+const ACCOUNT_THROTTLED_PATHS = new Set([
+  '/auth/login',
+  '/auth/register',
+  '/auth/forgot-password',
+  '/auth/resend-verification',
+]);
 
 export function shouldSkipAccountThrottle(context: ExecutionContext): boolean {
   const request = context.switchToHttp().getRequest<Request>();

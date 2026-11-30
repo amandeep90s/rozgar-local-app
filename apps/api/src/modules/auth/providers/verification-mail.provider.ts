@@ -48,9 +48,10 @@ export class VerificationMailProvider {
           securityNote: 'If you did not create this account, you can ignore this message.',
         })
       : createAuthNoticeEmail({
-          preview: 'An attempt was made to register this email address.',
-          heading: 'Registration request received',
-          message: 'An attempt was made to register this email address with RozgarLocal.',
+          preview: 'A request was made to verify an email address for a RozgarLocal account.',
+          heading: 'Verification request received',
+          message:
+            'A request was made to verify an email address for a RozgarLocal account. If the account is already verified, no action is needed.',
           securityNote: 'If you did not make this request, no action is needed.',
         });
 

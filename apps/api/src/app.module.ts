@@ -15,6 +15,9 @@ import {
 import { AuthModule } from '@/modules/auth/auth.module.js';
 import { JobSeekerModule } from '@/modules/job-seeker/job-seeker.module.js';
 import { EmployersModule } from '@/modules/employers/employers.module.js';
+import { ReportsModule } from '@/modules/reports/reports.module.js';
+import { NotificationsModule } from '@/modules/notifications/notifications.module.js';
+import { AccountDeletionModule } from '@/modules/account-deletion/account-deletion.module.js';
 
 @Module({
   imports: [
@@ -49,6 +52,9 @@ import { EmployersModule } from '@/modules/employers/employers.module.js';
     AdminModule,
     JobSeekerModule,
     EmployersModule,
+    ReportsModule,
+    NotificationsModule,
+    AccountDeletionModule,
   ],
   controllers: [AppController],
   providers: [

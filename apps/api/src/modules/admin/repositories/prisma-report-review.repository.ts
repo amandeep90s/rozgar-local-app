@@ -10,6 +10,7 @@ import type { Prisma } from '@repo/db/generated';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import type { AdminActionContext } from '@/modules/admin/admin-context.js';
 import { AdminRecordNotFoundError, AdminStateConflictError } from '@/modules/admin/admin-errors.js';
+import { enqueueNotifications } from '@/modules/notifications/notification-outbox.js';
 import { ReportReviewRepository } from './report-review.repository.js';
 
 @Injectable()
@@ -146,8 +147,8 @@ export class PrismaReportReviewRepository implements ReportReviewRepository {
       });
 
       if (['ACTION_TAKEN', 'DISMISSED', 'CLOSED'].includes(input.status)) {
-        await tx.notification.create({
-          data: {
+        await enqueueNotifications(tx, [
+          {
             userId: current.reporterId,
             type: 'SYSTEM',
             title: 'Your report has been reviewed',
@@ -156,7 +157,7 @@ export class PrismaReportReviewRepository implements ReportReviewRepository {
             resourceId: id,
             data: { status: input.status },
           },
-        });
+        ]);
       }
 
       return {

@@ -112,11 +112,26 @@ describe('EmployerAuthGuard', () => {
 describe('PrismaEmployerProfileRepository', () => {
   const tx = {
     $queryRaw: vi.fn(),
-    employerProfile: { findUnique: vi.fn(), update: vi.fn(), upsert: vi.fn() },
-    employerDocument: { findFirst: vi.fn(), deleteMany: vi.fn() },
+    employerProfile: {
+      findUnique: vi.fn(),
+      update: vi.fn(),
+      upsert: vi.fn(),
+    },
+    employerDocument: {
+      count: vi.fn(),
+      create: vi.fn(),
+      findFirst: vi.fn(),
+      deleteMany: vi.fn(),
+    },
     auditLog: { create: vi.fn() },
   };
-  const prisma = { client: { $transaction: vi.fn() } };
+  const prisma = {
+    client: {
+      $transaction: vi.fn(),
+      employerProfile: { findUnique: vi.fn() },
+      employerDocument: { count: vi.fn() },
+    },
+  };
   let repository: PrismaEmployerProfileRepository;
 
   const profile = {
@@ -191,10 +206,50 @@ describe('PrismaEmployerProfileRepository', () => {
     });
   });
 
-  it('blocks sensitive edits after verification submission', async () => {
+  it('queues verified identity changes for re-review and audits the changed fields', async () => {
     tx.employerProfile.findUnique.mockResolvedValue({
       ...profile,
       verificationStatus: 'VERIFIED',
+    });
+    tx.employerProfile.upsert.mockResolvedValue({
+      ...profile,
+      businessName: 'Another Shop',
+      verificationStatus: 'PENDING',
+      verificationLevel: 'NONE',
+      verificationSubmittedAt: new Date('2026-11-26T00:00:00.000Z'),
+      verifiedAt: null,
+    });
+
+    await expect(
+      repository.save('user-id', { businessName: 'Another Shop' }),
+    ).resolves.toMatchObject({
+      businessName: 'Another Shop',
+      verification: { verificationStatus: 'PENDING', verificationLevel: 'NONE' },
+    });
+    expect(tx.employerProfile.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({
+          businessName: 'Another Shop',
+          verificationStatus: 'PENDING',
+          verifiedAt: null,
+        }),
+      }),
+    );
+    expect(tx.auditLog.create).toHaveBeenCalledWith({
+      data: {
+        actorId: 'user-id',
+        entityType: 'EMPLOYER_VERIFICATION',
+        entityId: 'profile-id',
+        action: 'EMPLOYER_IDENTITY_CHANGE_REVIEW_REQUESTED',
+        metadata: { changedFields: ['businessName'] },
+      },
+    });
+  });
+
+  it('blocks sensitive identity edits while a review is pending', async () => {
+    tx.employerProfile.findUnique.mockResolvedValue({
+      ...profile,
+      verificationStatus: 'PENDING',
     });
     await expect(
       repository.save('user-id', { businessName: 'Another Shop' }),
@@ -218,6 +273,76 @@ describe('PrismaEmployerProfileRepository', () => {
     });
   });
 
+  it('queues evidence uploaded by a verified employer for re-review', async () => {
+    const uploadedDocument = {
+      id: 'document-id',
+      documentType: 'GST_CERTIFICATE',
+      originalName: 'gst.pdf',
+      mimeType: 'application/pdf',
+      fileSizeBytes: BigInt(4),
+      reviewStatus: 'PENDING',
+      reviewNote: null,
+      createdAt: new Date('2026-11-26T00:00:00.000Z'),
+    };
+    prisma.client.employerProfile.findUnique.mockResolvedValue({
+      id: 'profile-id',
+      completedAt: new Date('2026-11-26T00:00:00.000Z'),
+      verificationStatus: 'VERIFIED',
+    });
+    prisma.client.employerDocument.count.mockResolvedValue(0);
+    tx.employerProfile.findUnique.mockResolvedValue({
+      id: 'profile-id',
+      completedAt: new Date('2026-11-26T00:00:00.000Z'),
+      verificationStatus: 'VERIFIED',
+    });
+    tx.employerDocument.count.mockResolvedValue(0);
+    tx.employerDocument.create.mockResolvedValue(uploadedDocument);
+    const storage = {
+      upload: vi.fn().mockResolvedValue({
+        publicId: 'private/document-key',
+        assetId: 'asset-id',
+        bytes: 4,
+      }),
+      delete: vi.fn(),
+    };
+    const module = await Test.createTestingModule({
+      providers: [
+        PrismaEmployerProfileRepository,
+        { provide: PrismaService, useValue: prisma },
+        { provide: PrivateDocumentStorage, useValue: storage },
+      ],
+    }).compile();
+    const repository = module.get(PrismaEmployerProfileRepository);
+
+    await expect(
+      repository.uploadDocument('user-id', {
+        documentType: 'GST_CERTIFICATE',
+        evidencePolicyConfirmed: true,
+        originalName: 'gst.pdf',
+        mimeType: 'application/pdf',
+        base64Data: 'AAAA',
+      }),
+    ).resolves.toMatchObject({ id: 'document-id', reviewStatus: 'PENDING' });
+
+    expect(tx.employerProfile.update).toHaveBeenCalledWith({
+      where: { userId: 'user-id' },
+      data: expect.objectContaining({
+        verificationStatus: 'PENDING',
+        verificationLevel: 'NONE',
+        verifiedAt: null,
+      }),
+    });
+    expect(tx.auditLog.create).toHaveBeenCalledWith({
+      data: {
+        actorId: 'user-id',
+        entityType: 'EMPLOYER_DOCUMENT',
+        entityId: 'document-id',
+        action: 'EMPLOYER_VERIFICATION_REVIEW_REQUESTED_AFTER_EVIDENCE_CHANGE',
+        metadata: { employerId: 'profile-id', previousStatus: 'VERIFIED' },
+      },
+    });
+  });
+
   it('deletes an employer document from private storage before removing its record', async () => {
     const document = {
       id: 'document-id',
@@ -230,6 +355,7 @@ describe('PrismaEmployerProfileRepository', () => {
       verificationStatus: 'UNDER_REVIEW',
     });
     tx.employerDocument.findFirst.mockResolvedValue(document);
+    tx.employerDocument.count.mockResolvedValue(2);
     tx.employerDocument.deleteMany.mockResolvedValue({ count: 1 });
     const storage = {
       upload: vi.fn(),
@@ -265,6 +391,19 @@ describe('PrismaEmployerProfileRepository', () => {
         metadata: { employerId: 'profile-id' },
       },
     });
+    expect(tx.employerProfile.update).toHaveBeenCalledWith({
+      where: { userId: 'user-id' },
+      data: expect.objectContaining({ verificationStatus: 'PENDING' }),
+    });
+    expect(tx.auditLog.create).toHaveBeenCalledWith({
+      data: {
+        actorId: 'user-id',
+        entityType: 'EMPLOYER_VERIFICATION',
+        entityId: 'profile-id',
+        action: 'EMPLOYER_VERIFICATION_REVIEW_REQUESTED_AFTER_EVIDENCE_CHANGE',
+        metadata: { documentId: 'document-id', change: 'DELETED' },
+      },
+    });
   });
 
   it('does not remove an evidence record when private storage deletion fails', async () => {
@@ -272,6 +411,7 @@ describe('PrismaEmployerProfileRepository', () => {
       id: 'profile-id',
       verificationStatus: 'PENDING',
     });
+    tx.employerDocument.count.mockResolvedValue(2);
     tx.employerDocument.findFirst.mockResolvedValue({
       id: 'document-id',
       storageKey: 'private/document-key',
@@ -315,6 +455,34 @@ describe('PrismaEmployerProfileRepository', () => {
       'Documents cannot be changed after verification is complete or suspended',
     );
     expect(storage.delete).not.toHaveBeenCalled();
+  });
+
+  it('requires replacement evidence before removing the last document during review', async () => {
+    tx.employerProfile.findUnique.mockResolvedValue({
+      id: 'profile-id',
+      verificationStatus: 'PENDING',
+    });
+    tx.employerDocument.findFirst.mockResolvedValue({
+      id: 'document-id',
+      storageKey: 'private/document-key',
+      mimeType: 'application/pdf',
+    });
+    tx.employerDocument.count.mockResolvedValue(1);
+    const storage = { upload: vi.fn(), delete: vi.fn() };
+    const module = await Test.createTestingModule({
+      providers: [
+        PrismaEmployerProfileRepository,
+        { provide: PrismaService, useValue: prisma },
+        { provide: PrivateDocumentStorage, useValue: storage },
+      ],
+    }).compile();
+    const repository = module.get(PrismaEmployerProfileRepository);
+
+    await expect(repository.deleteDocument('user-id', 'document-id')).rejects.toThrow(
+      'Upload replacement evidence before removing the last document during review',
+    );
+    expect(storage.delete).not.toHaveBeenCalled();
+    expect(tx.employerDocument.deleteMany).not.toHaveBeenCalled();
   });
 });
 

@@ -18,6 +18,7 @@ export const registrationRequestSchema = z.strictObject({
 export const verifyEmailRequestSchema = z.strictObject({
   token,
 });
+export const resendVerificationRequestSchema = z.strictObject({ email });
 export const loginRequestSchema = z.strictObject({
   email,
   password: z.string().min(1).max(128),
@@ -43,6 +44,18 @@ export const resetPasswordRequestSchema = z.strictObject({
   password: strongPasswordSchema,
 });
 export const refreshRequestSchema = z.strictObject({ refreshToken: token });
+export const preferredLanguageSchema = z.enum(["en", "pa", "hi"]);
+export const updatePreferredLanguageRequestSchema = z.strictObject({
+  preferredLanguage: preferredLanguageSchema,
+});
+export const updatePreferredLanguageResponseSchema = z.strictObject({
+  preferredLanguage: preferredLanguageSchema,
+});
+
+export const acceptedResponseSchema = z.strictObject({
+  accepted: z.literal(true),
+});
+
 export const sessionResponseSchema = z.strictObject({
   accessToken: z.string().min(1),
   refreshToken: token,
@@ -58,8 +71,15 @@ export const currentUserResponseSchema = z.strictObject({
 
 export type RegistrationRequest = z.infer<typeof registrationRequestSchema>;
 export type VerifyEmailRequest = z.infer<typeof verifyEmailRequestSchema>;
+export type ResendVerificationRequest = z.infer<
+  typeof resendVerificationRequestSchema
+>;
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
 export type ForgotPasswordRequest = z.infer<typeof forgotPasswordRequestSchema>;
 export type ResetPasswordRequest = z.infer<typeof resetPasswordRequestSchema>;
 export type RefreshRequest = z.infer<typeof refreshRequestSchema>;
+export type PreferredLanguage = z.infer<typeof preferredLanguageSchema>;
+export type UpdatePreferredLanguageRequest = z.infer<
+  typeof updatePreferredLanguageRequestSchema
+>;
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;

@@ -29,6 +29,7 @@ export class ResendEmailProvider extends EmailDeliveryProvider {
         headers: {
           Authorization: `Bearer ${settings.RESEND_API_KEY}`,
           'Content-Type': 'application/json',
+          ...(message.idempotencyKey ? { 'Idempotency-Key': message.idempotencyKey } : {}),
         },
         body: JSON.stringify({
           from: settings.AUTH_MAIL_FROM,

@@ -1,9 +1,12 @@
 import { Controller, Get } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { AppService } from './app.service.js';
-import type { HealthResponse } from '@repo/contracts';
+import { healthResponseSchema, type HealthResponse } from '@repo/contracts';
+import { ApiZodResponse } from '@/openapi/schema-decorators.js';
 
 @Controller()
+@ApiTags('System')
 @SkipThrottle()
 export class AppController {
   constructor(private readonly appService: AppService) {}
@@ -14,6 +17,7 @@ export class AppController {
   }
 
   @Get('health')
+  @ApiZodResponse(healthResponseSchema)
   getHealth(): HealthResponse {
     return { status: 'ok' };
   }

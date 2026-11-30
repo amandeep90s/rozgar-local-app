@@ -179,6 +179,14 @@ enum NotificationType {
   SYSTEM
 }
 
+enum NotificationEmailStatus {
+  NOT_REQUIRED
+  PENDING
+  SENT
+  SKIPPED
+  FAILED
+}
+
 enum ReportReason {
   FAKE_JOB
   FRAUD_OR_SCAM
@@ -244,6 +252,7 @@ model User {
   reportsReviewed           Report[]                   @relation("ReportReviewer")
   jobsModerated             Job[]                      @relation("JobModerator")
   deletionRequests          AccountDeletionRequest[]
+  notificationOutbox        NotificationOutbox[]
 
   @@index([primaryRole, status])
   @@index([createdAt])
@@ -703,6 +712,7 @@ model SavedJob {
 model Notification {
   id           String           @id @default(uuid(7)) @db.Uuid
   userId       String           @db.Uuid
+  outboxId     String?          @unique @db.Uuid
   type         NotificationType
   title        String
   body         String
@@ -712,11 +722,42 @@ model Notification {
   readAt       DateTime?
   createdAt    DateTime         @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outbox NotificationOutbox? @relation(fields: [outboxId], references: [id], onDelete: SetNull)
 
   @@index([userId, readAt, createdAt])
   @@index([resourceType, resourceId])
   @@map("notifications")
+}
+
+model NotificationOutbox {
+  id                 String                  @id @default(uuid(7)) @db.Uuid
+  userId             String                  @db.Uuid
+  type               NotificationType
+  title              String
+  body               String
+  resourceType       String?
+  resourceId         String?                 @db.Uuid
+  data               Json?
+  attempts           Int                     @default(0)
+  nextAttemptAt      DateTime                @default(now())
+  processedAt        DateTime?
+  failedAt           DateTime?
+  lastError          String?                 @db.VarChar(100)
+  emailStatus        NotificationEmailStatus @default(NOT_REQUIRED)
+  emailAttempts      Int                     @default(0)
+  emailNextAttemptAt DateTime                @default(now())
+  emailSentAt        DateTime?
+  emailFailedAt      DateTime?
+  emailLastError     String?                 @db.VarChar(100)
+  createdAt          DateTime                @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notification Notification?
+
+  @@index([processedAt, failedAt, nextAttemptAt, createdAt], map: "notification_outbox_due_idx")
+  @@index([emailStatus, emailNextAttemptAt, createdAt], map: "notification_outbox_email_due_idx")
+  @@map("notification_outbox")
 }
 
 model Report {

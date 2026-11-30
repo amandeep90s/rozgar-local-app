@@ -61,6 +61,8 @@ export function LoginForm({ googleError }: { googleError?: string }) {
             formatError={formatError}
             name="email"
             label={t('email')}
+            requiredIndicator
+            aria-required="true"
             type="email"
             autoComplete="email"
             placeholder="you@example.com"
@@ -70,6 +72,8 @@ export function LoginForm({ googleError }: { googleError?: string }) {
             formatError={formatError}
             name="password"
             label={t('password')}
+            requiredIndicator
+            aria-required="true"
             autoComplete="current-password"
             labelAction={
               <Link
@@ -94,6 +98,14 @@ export function LoginForm({ googleError }: { googleError?: string }) {
         <div className="mt-8">
           <PreviewSubmit disabled={form.formState.isSubmitting}>{t('signIn')}</PreviewSubmit>
         </div>
+        <p className="mt-4 text-center text-sm">
+          <Link
+            href="/resend-verification"
+            className="font-medium text-auth-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-primary"
+          >
+            {t('resendVerificationLink')}
+          </Link>
+        </p>
       </form>
     </AuthLayout>
   );

@@ -10,6 +10,7 @@ import {
   type FieldValues,
 } from 'react-hook-form';
 import { Field, FieldDescription, FieldError, FieldLabel, FieldTitle } from '@/components/ui/field';
+import { RequiredIndicator } from '@/components/form/required-indicator';
 
 export type FormOption = { value: string; label: string; disabled?: boolean };
 
@@ -20,6 +21,8 @@ export type FormFieldProps<T extends FieldValues, N extends FieldPath<T>> = {
   description?: string;
   labelAction?: ReactNode;
   labelSuffix?: ReactNode;
+  requiredIndicator?: boolean;
+  requiredIndicatorDescription?: string;
   disabled?: boolean;
   formatError?: (message: string) => string;
   group?: boolean;
@@ -40,6 +43,8 @@ export function FormField<T extends FieldValues, N extends FieldPath<T>>({
   description,
   labelAction,
   labelSuffix,
+  requiredIndicator = false,
+  requiredIndicatorDescription,
   disabled,
   formatError,
   group = false,
@@ -75,10 +80,20 @@ export function FormField<T extends FieldValues, N extends FieldPath<T>>({
             >
               <div className="flex items-center gap-2">
                 {group ? (
-                  <FieldTitle id={`${id}-label`}>{label}</FieldTitle>
+                  <FieldTitle id={`${id}-label`}>
+                    {label}
+                    {requiredIndicator && <RequiredIndicator />}
+                    {requiredIndicator && requiredIndicatorDescription && (
+                      <span className="sr-only"> {requiredIndicatorDescription}</span>
+                    )}
+                  </FieldTitle>
                 ) : (
                   <FieldLabel htmlFor={id} id={`${id}-label`}>
                     {label}
+                    {requiredIndicator && <RequiredIndicator />}
+                    {requiredIndicator && requiredIndicatorDescription && (
+                      <span className="sr-only"> {requiredIndicatorDescription}</span>
+                    )}
                   </FieldLabel>
                 )}
                 {labelSuffix}

@@ -23,6 +23,8 @@ export const seekerFormSchema = z.object({
   cityName: seeker.cityName.unwrap().or(empty),
   experienceLevel: seeker.experienceLevel.unwrap().or(empty),
   experienceSummary: z.string().trim().max(2000),
+  educationSummary: z.string().trim().max(2000),
+  addressText: z.string().trim().max(500),
   skillIds: z.array(z.uuid()).max(50),
 });
 export type EmployerFormValues = z.infer<typeof employerFormSchema>;

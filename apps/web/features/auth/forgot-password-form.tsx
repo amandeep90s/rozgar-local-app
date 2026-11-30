@@ -46,6 +46,8 @@ export function ForgotPasswordForm() {
               formatError={formatError}
               name="email"
               label={t('email')}
+              requiredIndicator
+              aria-required="true"
               type="email"
               autoComplete="email"
               placeholder="you@example.com"

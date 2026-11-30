@@ -26,6 +26,8 @@ export function FormPasswordInput<T extends FieldValues, N extends FieldPathByVa
   description,
   labelAction,
   labelSuffix,
+  requiredIndicator,
+  requiredIndicatorDescription,
   disabled,
   formatError,
   group,
@@ -37,7 +39,18 @@ export function FormPasswordInput<T extends FieldValues, N extends FieldPathByVa
 
   return (
     <FormField<T, N>
-      {...{ control, name, label, description, labelAction, disabled, formatError, group }}
+      {...{
+        control,
+        name,
+        label,
+        description,
+        labelAction,
+        requiredIndicator,
+        requiredIndicatorDescription,
+        disabled,
+        formatError,
+        group,
+      }}
       labelSuffix={
         showRequirements ? (
           <Popover>

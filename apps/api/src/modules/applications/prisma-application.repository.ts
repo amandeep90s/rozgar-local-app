@@ -17,6 +17,7 @@ import {
 } from '@/modules/applications/application-errors.js';
 import { ApplicationRepository } from '@/modules/applications/application.repository.js';
 import { publicJobEligibility } from '@/modules/employers/repositories/public-job-eligibility.js';
+import { enqueueNotifications } from '@/modules/notifications/notification-outbox.js';
 
 const historySelect = {
   oldStatus: true,
@@ -138,14 +139,16 @@ function toEmployerApplication(application: EmployerApplicationRecord) {
 }
 
 const employerTransitions: Record<string, readonly string[]> = {
-  APPLIED: ['REVIEWING', 'SHORTLISTED', 'CONTACTED', 'REJECTED', 'HIRED'],
-  REVIEWING: ['SHORTLISTED', 'CONTACTED', 'REJECTED', 'HIRED'],
-  SHORTLISTED: ['CONTACTED', 'REJECTED', 'HIRED'],
+  APPLIED: ['REVIEWING', 'REJECTED'],
+  REVIEWING: ['SHORTLISTED', 'REJECTED'],
+  SHORTLISTED: ['CONTACTED', 'REJECTED'],
   CONTACTED: ['REJECTED', 'HIRED'],
   REJECTED: [],
   HIRED: [],
   WITHDRAWN: [],
 };
+
+const seekerWithdrawableStatuses = ['APPLIED', 'REVIEWING'] as const;
 
 @Injectable()
 export class PrismaApplicationRepository implements ApplicationRepository {
@@ -192,28 +195,26 @@ export class PrismaApplicationRepository implements ApplicationRepository {
           select: { id: true, status: true, appliedAt: true },
         });
 
-        await tx.notification.createMany({
-          data: [
-            {
-              userId,
-              type: 'APPLICATION_SUBMITTED',
-              title: 'Application submitted',
-              body: `Your application for "${job.title}" was submitted.`,
-              resourceType: 'JOB_APPLICATION',
-              resourceId: application.id,
-              data: { status: 'APPLIED' },
-            },
-            {
-              userId: job.employer.userId,
-              type: 'NEW_APPLICATION_RECEIVED',
-              title: 'New job application',
-              body: `A job seeker applied for "${job.title}".`,
-              resourceType: 'JOB_APPLICATION',
-              resourceId: application.id,
-              data: { status: 'APPLIED', jobId },
-            },
-          ],
-        });
+        await enqueueNotifications(tx, [
+          {
+            userId,
+            type: 'APPLICATION_SUBMITTED',
+            title: 'Application submitted',
+            body: `Your application for "${job.title}" was submitted.`,
+            resourceType: 'JOB_APPLICATION',
+            resourceId: application.id,
+            data: { status: 'APPLIED', jobTitle: job.title },
+          },
+          {
+            userId: job.employer.userId,
+            type: 'NEW_APPLICATION_RECEIVED',
+            title: 'New job application',
+            body: `A job seeker applied for "${job.title}".`,
+            resourceType: 'JOB_APPLICATION',
+            resourceId: application.id,
+            data: { status: 'APPLIED', jobId, jobTitle: job.title },
+          },
+        ]);
         return {
           id: application.id,
           status: 'APPLIED' as const,
@@ -273,32 +274,34 @@ export class PrismaApplicationRepository implements ApplicationRepository {
         },
       });
       if (!current) throw new ApplicationRecordNotFoundError();
-      if (current.status !== 'APPLIED') throw new ApplicationWithdrawNotAllowedError();
+      if (!seekerWithdrawableStatuses.some((status) => status === current.status)) {
+        throw new ApplicationWithdrawNotAllowedError();
+      }
       const now = new Date();
       const updated = await tx.jobApplication.updateMany({
-        where: { id: applicationId, status: 'APPLIED' },
+        where: { id: applicationId, status: { in: [...seekerWithdrawableStatuses] } },
         data: { status: 'WITHDRAWN', withdrawnAt: now },
       });
       if (updated.count !== 1) throw new ApplicationWithdrawNotAllowedError();
       await tx.applicationStatusHistory.create({
         data: {
           applicationId,
-          oldStatus: 'APPLIED',
+          oldStatus: current.status,
           newStatus: 'WITHDRAWN',
           changedById: userId,
         },
       });
-      await tx.notification.create({
-        data: {
+      await enqueueNotifications(tx, [
+        {
           userId,
           type: 'APPLICATION_STATUS_CHANGED',
           title: 'Application withdrawn',
           body: `Your application for "${current.job.title}" was withdrawn.`,
           resourceType: 'JOB_APPLICATION',
           resourceId: applicationId,
-          data: { status: 'WITHDRAWN' },
+          data: { status: 'WITHDRAWN', jobTitle: current.job.title },
         },
-      });
+      ]);
       return {
         id: current.id,
         status: 'WITHDRAWN' as const,
@@ -371,17 +374,17 @@ export class PrismaApplicationRepository implements ApplicationRepository {
           note: input.note ?? null,
         },
       });
-      await tx.notification.create({
-        data: {
+      await enqueueNotifications(tx, [
+        {
           userId: current.seeker.userId,
           type: 'APPLICATION_STATUS_CHANGED',
           title: 'Application status updated',
           body: `Your application for "${current.job.title}" is now ${input.status.toLowerCase().replaceAll('_', ' ')}.`,
           resourceType: 'JOB_APPLICATION',
           resourceId: applicationId,
-          data: { status: input.status },
+          data: { status: input.status, jobTitle: current.job.title },
         },
-      });
+      ]);
       return {
         id: current.id,
         status: input.status,

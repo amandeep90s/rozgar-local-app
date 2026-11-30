@@ -23,6 +23,12 @@ import {
   employerApplicationListResponseSchema,
   savedJobListResponseSchema,
   savedJobStateSchema,
+  reportSubmissionResponseSchema,
+  notificationsQuerySchema,
+  notificationsListResponseSchema,
+  notificationReadResponseSchema,
+  notificationsReadAllResponseSchema,
+  accountDeletionResponseSchema,
   type EmployerProfileUpdate,
   type JobSeekerProfileUpdate,
   type JobSeekerSkillsQuery,
@@ -32,6 +38,8 @@ import {
   type CreateApplication,
   type UpdateApplicationStatus,
   type SavedJobsQuery,
+  type CreateReport,
+  type NotificationsQuery,
 } from '@repo/contracts';
 import { authApiFetch } from '@/lib/auth-api';
 import { accessCookie } from '@/features/auth/session-cookies';
@@ -53,6 +61,9 @@ async function request<T extends z.ZodType>(
   jobs = false,
   applications = false,
   savedJobs = false,
+  reports = false,
+  notifications = false,
+  accountDeletion = false,
 ) {
   const token = (await cookies()).get(accessCookie)?.value;
   if (!token) throw new PortalApiError(401, 'Your session has expired. Sign in again.');
@@ -66,47 +77,75 @@ async function request<T extends z.ZodType>(
     throw new PortalApiError(0, 'The service is temporarily unavailable. Please try again.');
   }
   if (!response.ok) {
-    const message = savedJobs
+    const message = accountDeletion
       ? response.status === 401
         ? 'Your session has expired. Sign in again.'
         : response.status === 403
-          ? 'A job seeker account is required for this action.'
+          ? 'You are not allowed to manage this deletion request.'
           : response.status === 404
-            ? 'The job could not be found.'
+            ? 'The deletion request could not be found.'
             : response.status === 409
-              ? 'This job is no longer available to save.'
-              : 'Saved jobs are temporarily unavailable. Please try again.'
-      : applications
+              ? 'The deletion request has changed and cannot be updated.'
+              : 'Account deletion requests are temporarily unavailable. Please try again.'
+      : notifications
         ? response.status === 401
           ? 'Your session has expired. Sign in again.'
           : response.status === 403
-            ? 'A job seeker or employer account is required for this action.'
+            ? 'You are not allowed to view these notifications.'
             : response.status === 404
-              ? 'The job or application could not be found.'
-              : response.status === 409
-                ? 'The application already exists or this action is no longer available.'
-                : response.status === 400
-                  ? 'Complete your job seeker profile and check the application details.'
-                  : 'The application service is temporarily unavailable.'
-        : jobs
+              ? 'The notification could not be found.'
+              : 'Notifications are temporarily unavailable. Please try again.'
+        : reports
           ? response.status === 401
-            ? 'Your session has expired. Sign in again.'
+            ? 'Sign in to submit a report.'
             : response.status === 403
-              ? 'You are not allowed to perform this action.'
+              ? 'You are not allowed to submit this report.'
               : response.status === 404
-                ? 'Job not found.'
-                : response.status === 409
-                  ? 'The job has changed or cannot be updated in its current state.'
-                  : response.status === 400
-                    ? 'Check the job details and expiry date.'
-                    : 'The service is temporarily unavailable. Please try again.'
-          : response.status === 401
-            ? 'Your session has expired. Sign in again.'
-            : response.status === 403
-              ? 'This workspace is not available for your account.'
-              : response.status === 400 || response.status === 409
-                ? 'Check the submitted information. Business identity changes are restricted after verification submission.'
-                : 'The service is temporarily unavailable. Please try again.';
+                ? 'The report target could not be found.'
+                : response.status === 400
+                  ? 'Check the report details and target.'
+                  : 'The report could not be submitted. Please try again.'
+          : savedJobs
+            ? response.status === 401
+              ? 'Your session has expired. Sign in again.'
+              : response.status === 403
+                ? 'A job seeker account is required for this action.'
+                : response.status === 404
+                  ? 'The job could not be found.'
+                  : response.status === 409
+                    ? 'This job is no longer available to save.'
+                    : 'Saved jobs are temporarily unavailable. Please try again.'
+            : applications
+              ? response.status === 401
+                ? 'Your session has expired. Sign in again.'
+                : response.status === 403
+                  ? 'A job seeker or employer account is required for this action.'
+                  : response.status === 404
+                    ? 'The job or application could not be found.'
+                    : response.status === 409
+                      ? 'The application already exists or this action is no longer available.'
+                      : response.status === 400
+                        ? 'Complete your job seeker profile and check the application details.'
+                        : 'The application service is temporarily unavailable.'
+              : jobs
+                ? response.status === 401
+                  ? 'Your session has expired. Sign in again.'
+                  : response.status === 403
+                    ? 'You are not allowed to perform this action.'
+                    : response.status === 404
+                      ? 'Job not found.'
+                      : response.status === 409
+                        ? 'The job has changed or cannot be updated in its current state.'
+                        : response.status === 400
+                          ? 'Check the job details and expiry date.'
+                          : 'The service is temporarily unavailable. Please try again.'
+                : response.status === 401
+                  ? 'Your session has expired. Sign in again.'
+                  : response.status === 403
+                    ? 'This workspace is not available for your account.'
+                    : response.status === 400 || response.status === 409
+                      ? 'Check the submitted information. Business identity changes are restricted after verification submission.'
+                      : 'The service is temporarily unavailable. Please try again.';
     throw new PortalApiError(response.status, message);
   }
   let payload: unknown;
@@ -322,11 +361,119 @@ export const updateEmployerJob = (id: string, body: EmployerJobUpdate) =>
     },
     true,
   );
-export const transitionEmployerJob = (id: string, action: 'publish' | 'pause') =>
+export const transitionEmployerJob = (id: string, action: 'publish' | 'pause' | 'close' | 'fill') =>
   request(
     `/jobs/${encodeURIComponent(id)}/${action}`,
     employerJobResponseSchema,
     { method: 'POST' },
+    true,
+  );
+export const createUserReport = (body: CreateReport) =>
+  request(
+    '/reports',
+    reportSubmissionResponseSchema,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    false,
+    false,
+    false,
+    true,
+  );
+
+export const listNotifications = (input: NotificationsQuery) => {
+  const query = notificationsQuerySchema.parse(input);
+  const params = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+  });
+  return request(
+    `/notifications?${params}`,
+    notificationsListResponseSchema,
+    {},
+    false,
+    false,
+    false,
+    false,
+    true,
+  );
+};
+
+export const markNotificationRead = (id: string) =>
+  request(
+    `/notifications/${encodeURIComponent(id)}/read`,
+    notificationReadResponseSchema,
+    { method: 'POST' },
+    false,
+    false,
+    false,
+    false,
+    true,
+  );
+
+export const markAllNotificationsRead = () =>
+  request(
+    '/notifications/read-all',
+    notificationsReadAllResponseSchema,
+    { method: 'POST' },
+    false,
+    false,
+    false,
+    false,
+    true,
+  );
+
+export const getAccountDeletion = () =>
+  request(
+    '/account-deletion',
+    accountDeletionResponseSchema,
+    {},
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+  );
+
+export const requestAccountDeletion = () =>
+  request(
+    '/account-deletion',
+    accountDeletionResponseSchema,
+    { method: 'POST' },
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+  );
+
+export const confirmAccountDeletion = () =>
+  request(
+    '/account-deletion/confirm',
+    accountDeletionResponseSchema,
+    { method: 'POST' },
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+  );
+
+export const cancelAccountDeletion = () =>
+  request(
+    '/account-deletion/cancel',
+    accountDeletionResponseSchema,
+    { method: 'POST' },
+    false,
+    false,
+    false,
+    false,
+    false,
     true,
   );
 

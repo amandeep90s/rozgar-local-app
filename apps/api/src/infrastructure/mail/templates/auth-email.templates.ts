@@ -20,6 +20,12 @@ type NoticeEmailInput = {
   securityNote: string;
 };
 
+type NotificationEmailInput = {
+  title: string;
+  body: string;
+  footer?: string;
+};
+
 const COLORS = {
   page: '#F3F6FA',
   white: '#FFFFFF',
@@ -95,6 +101,25 @@ export function createAuthNoticeEmail(input: NoticeEmailInput): AuthEmailContent
   );
 
   return { html, text: `${input.message}\n\n${input.securityNote}` };
+}
+
+export function createNotificationEmail(input: NotificationEmailInput): AuthEmailContent {
+  const footer = input.footer ?? 'Sign in to your RozgarLocal account to view this update.';
+  const html = renderEmail(
+    input.title,
+    `
+    <h1 style="margin:0 0 16px;font-family:Arial,Helvetica,sans-serif;font-size:26px;line-height:1.25;font-weight:700;color:${COLORS.ink};">
+      ${escapeHtml(input.title)}
+    </h1>
+    <p style="margin:0 0 24px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:${COLORS.muted};">
+      ${escapeHtml(input.body)}
+    </p>
+    <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:${COLORS.muted};">
+      ${escapeHtml(footer)}
+    </p>
+  `,
+  );
+  return { html, text: `${input.body}\n\n${footer}` };
 }
 
 function renderEmail(preview: string, content: string): string {

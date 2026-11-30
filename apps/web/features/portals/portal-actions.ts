@@ -12,6 +12,8 @@ import {
   updateApplicationStatusSchema,
   savedJobsQuerySchema,
   publicSkillsQuerySchema,
+  createReportSchema,
+  notificationsQuerySchema,
 } from '@repo/contracts';
 import { z } from 'zod';
 import { getCurrentUser } from '@/features/auth/current-user';
@@ -40,6 +42,14 @@ import {
   listJobSeekerSavedJobs,
   saveJobSeekerJob,
   removeJobSeekerSavedJob,
+  createUserReport,
+  listNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+  getAccountDeletion,
+  requestAccountDeletion,
+  confirmAccountDeletion,
+  cancelAccountDeletion,
 } from './portal-api';
 import { listPublicSkills } from '@/features/jobs/public-jobs-api';
 
@@ -179,8 +189,11 @@ export async function updateEmployerJobAction(id: string, input: unknown) {
   return result;
 }
 
-export async function transitionEmployerJobAction(id: string, action: 'publish' | 'pause') {
-  if (!z.uuid().safeParse(id).success || (action !== 'publish' && action !== 'pause')) {
+export async function transitionEmployerJobAction(
+  id: string,
+  action: 'publish' | 'pause' | 'close' | 'fill',
+) {
+  if (!z.uuid().safeParse(id).success || !['publish', 'pause', 'close', 'fill'].includes(action)) {
     return invalidJobRequest;
   }
   const result = await perform(() => transitionEmployerJob(id, action));
@@ -276,6 +289,49 @@ export async function removeJobSeekerSavedJobAction(jobId: string) {
     revalidatePath(`/jobs/${jobId}`);
   }
   return result;
+}
+
+export async function submitUserReportAction(input: unknown) {
+  const parsed = createReportSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false as const, status: 400, message: 'Check the report details and target.' };
+  }
+  return perform(() => createUserReport(parsed.data));
+}
+
+export async function listNotificationsAction(input: unknown) {
+  const parsed = notificationsQuerySchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false as const, status: 400, message: 'Check the page parameters.' };
+  }
+  return perform(() => listNotifications(parsed.data));
+}
+
+export async function markNotificationReadAction(id: string) {
+  if (!z.uuid().safeParse(id).success) {
+    return { ok: false as const, status: 400, message: 'Invalid notification.' };
+  }
+  return perform(() => markNotificationRead(id));
+}
+
+export async function markAllNotificationsReadAction() {
+  return perform(markAllNotificationsRead);
+}
+
+export async function getAccountDeletionAction() {
+  return perform(getAccountDeletion);
+}
+
+export async function requestAccountDeletionAction() {
+  return perform(requestAccountDeletion);
+}
+
+export async function confirmAccountDeletionAction() {
+  return perform(confirmAccountDeletion);
+}
+
+export async function cancelAccountDeletionAction() {
+  return perform(cancelAccountDeletion);
 }
 
 export async function getWorkspacePathAction(): Promise<

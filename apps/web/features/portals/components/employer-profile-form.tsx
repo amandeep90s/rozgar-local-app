@@ -36,7 +36,11 @@ export function EmployerProfileForm({ profile }: { profile: EmployerProfileRespo
       websiteUrl: profile?.websiteUrl ?? '',
     },
   });
-  const locked = !!profile && profile.verification.verificationStatus !== 'NOT_SUBMITTED';
+  const identityLocked =
+    !!profile &&
+    !['NOT_SUBMITTED', 'REJECTED', 'NEEDS_MORE_INFO', 'VERIFIED'].includes(
+      profile.verification.verificationStatus,
+    );
 
   async function save(values: EmployerFormValues, complete = false) {
     if (needsCityForStateChange(values, profile)) {
@@ -58,7 +62,7 @@ export function EmployerProfileForm({ profile }: { profile: EmployerProfileRespo
     }
     const body = {
       ...omitEmptyFields(values),
-      ...(locked ? { businessName: undefined, employerType: undefined } : {}),
+      ...(identityLocked ? { businessName: undefined, employerType: undefined } : {}),
       businessDescription: values.businessDescription || null,
       addressLine: values.addressLine || null,
       websiteUrl: values.websiteUrl || null,
@@ -73,20 +77,24 @@ export function EmployerProfileForm({ profile }: { profile: EmployerProfileRespo
     <form noValidate onSubmit={form.handleSubmit((values) => save(values))} className="space-y-6">
       <ProfileCard
         title={t('businessDetails')}
-        description={locked ? t('identityLocked') : t('draftHint')}
+        description={identityLocked ? `${t('draftHint')} ${t('identityLocked')}` : t('draftHint')}
       >
         <fieldset disabled={state.busy} className="grid gap-5 md:grid-cols-2">
           <FormInput
             control={form.control}
             name="businessName"
             label={t('businessName')}
-            readOnly={locked}
+            requiredIndicator
+            requiredIndicatorDescription={t('requiredForCompletion')}
+            readOnly={identityLocked}
           />
-          {locked ? (
+          {identityLocked ? (
             <FormInput
               control={form.control}
               name="employerType"
               label={t('employerType')}
+              requiredIndicator
+              requiredIndicatorDescription={t('requiredForCompletion')}
               readOnly
             />
           ) : (
@@ -94,6 +102,8 @@ export function EmployerProfileForm({ profile }: { profile: EmployerProfileRespo
               control={form.control}
               name="employerType"
               label={t('employerType')}
+              requiredIndicator
+              requiredIndicatorDescription={t('requiredForCompletion')}
               placeholder={t('select')}
               emptyMessage={t('noMatchingOptions')}
               options={employerTypeSchema.options.map((value) => ({
@@ -106,12 +116,22 @@ export function EmployerProfileForm({ profile }: { profile: EmployerProfileRespo
             control={form.control}
             name="contactPersonName"
             label={t('contactPersonName')}
+            requiredIndicator
+            requiredIndicatorDescription={t('requiredForCompletion')}
           />
-          <FormInput control={form.control} name="businessPhone" label={t('phone')} type="tel" />
+          <FormInput
+            control={form.control}
+            name="businessPhone"
+            label={t('phone')}
+            type="tel"
+            requiredIndicator
+            requiredIndicatorDescription={t('requiredForCompletion')}
+          />
           <ProfileLocationFields
             control={form.control}
             stateName="stateName"
             cityName="cityName"
+            requiredForCompletion
             busy={state.busy}
             onStateChange={() => form.setValue('cityName', '', { shouldDirty: true })}
           />

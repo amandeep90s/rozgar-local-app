@@ -17,6 +17,7 @@ export function FormCombobox<T extends FieldValues, N extends FieldPathByValue<T
   emptyMessage,
   onValueChange,
   readOnly = false,
+  'aria-required': ariaRequired,
   ...props
 }: FormFieldProps<T, N> & {
   options: FormOption[];
@@ -24,6 +25,7 @@ export function FormCombobox<T extends FieldValues, N extends FieldPathByValue<T
   emptyMessage: string;
   onValueChange?: (value: string) => void;
   readOnly?: boolean;
+  'aria-required'?: boolean;
 }) {
   return (
     <FormField<T, N> {...props}>
@@ -48,6 +50,7 @@ export function FormCombobox<T extends FieldValues, N extends FieldPathByValue<T
             placeholder={placeholder}
             disabled={field.disabled || readOnly}
             aria-invalid={fieldState.invalid}
+            aria-required={ariaRequired}
             aria-describedby={describedBy}
           />
           <ComboboxContent>

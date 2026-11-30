@@ -1,5 +1,4 @@
 import {
-  Body,
   Controller,
   Get,
   Header,
@@ -8,16 +7,21 @@ import {
   Patch,
   Post,
   HttpCode,
-  Query,
   Req,
   StandardSchemaValidationPipe,
   UseGuards,
   UsePipes,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   adminEmployerDocumentReviewSchema,
   adminEmployerVerificationDecisionSchema,
   adminEmployerVerificationQuerySchema,
+  adminEmployerDocumentAccessResponseSchema,
+  adminEmployerVerificationListResponseSchema,
+  adminEmployerVerificationDetailResponseSchema,
+  adminEmployerVerificationDecisionResponseSchema,
+  adminEmployerDocumentReviewResponseSchema,
   type AdminEmployerDocumentReview,
   type AdminEmployerVerificationDecision,
   type AdminEmployerVerificationQuery,
@@ -25,32 +29,42 @@ import {
 import { getAdminActionContext, type AdminRequest } from '@/modules/admin/admin-context.js';
 import { AdminAuthGuard } from '@/modules/admin/guards/admin-auth.guard.js';
 import { EmployerVerificationAdminService } from '@/modules/admin/services/employer-verification-admin.service.js';
+import {
+  ApiValidatedBody,
+  ApiValidatedQuery,
+  ApiZodResponse,
+} from '@/openapi/schema-decorators.js';
 
 @Controller('admin/employer-verifications')
+@ApiTags('Admin employer verification')
+@ApiBearerAuth('access-token')
 @UsePipes(new StandardSchemaValidationPipe())
 @UseGuards(AdminAuthGuard)
 export class EmployerVerificationAdminController {
   constructor(private readonly verifications: EmployerVerificationAdminService) {}
 
   @Get()
+  @ApiZodResponse(adminEmployerVerificationListResponseSchema)
   @Header('Cache-Control', 'no-store')
   list(
-    @Query({ schema: adminEmployerVerificationQuerySchema }) query: AdminEmployerVerificationQuery,
+    @ApiValidatedQuery(adminEmployerVerificationQuerySchema) query: AdminEmployerVerificationQuery,
   ) {
     return this.verifications.list(query);
   }
 
   @Get(':id')
+  @ApiZodResponse(adminEmployerVerificationDetailResponseSchema)
   @Header('Cache-Control', 'no-store')
   findById(@Param('id', new ParseUUIDPipe({ version: 'all' })) id: string) {
     return this.verifications.findById(id);
   }
 
   @Patch(':id')
+  @ApiZodResponse(adminEmployerVerificationDecisionResponseSchema)
   @Header('Cache-Control', 'no-store')
   review(
     @Param('id', new ParseUUIDPipe({ version: 'all' })) id: string,
-    @Body({ schema: adminEmployerVerificationDecisionSchema })
+    @ApiValidatedBody(adminEmployerVerificationDecisionSchema)
     body: AdminEmployerVerificationDecision,
     @Req() request: AdminRequest,
   ) {
@@ -58,11 +72,12 @@ export class EmployerVerificationAdminController {
   }
 
   @Patch(':id/documents/:documentId')
+  @ApiZodResponse(adminEmployerDocumentReviewResponseSchema)
   @Header('Cache-Control', 'no-store')
   reviewDocument(
     @Param('id', new ParseUUIDPipe({ version: 'all' })) id: string,
     @Param('documentId', new ParseUUIDPipe({ version: 'all' })) documentId: string,
-    @Body({ schema: adminEmployerDocumentReviewSchema }) body: AdminEmployerDocumentReview,
+    @ApiValidatedBody(adminEmployerDocumentReviewSchema) body: AdminEmployerDocumentReview,
     @Req() request: AdminRequest,
   ) {
     return this.verifications.reviewDocument(id, documentId, body, getAdminActionContext(request));
@@ -70,6 +85,7 @@ export class EmployerVerificationAdminController {
 
   @Post(':id/documents/:documentId/access')
   @HttpCode(200)
+  @ApiZodResponse(adminEmployerDocumentAccessResponseSchema)
   @Header('Cache-Control', 'no-store')
   @Header('Referrer-Policy', 'no-referrer')
   documentAccess(
