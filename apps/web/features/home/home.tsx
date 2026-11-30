@@ -1,17 +1,113 @@
+import type { LucideIcon } from 'lucide-react';
 import {
   ArrowDown,
   ArrowRight,
   ArrowUpRight,
+  BadgeCheck,
+  Bell,
+  Bookmark,
   BriefcaseBusiness,
   Check,
+  FilePlus2,
+  Languages,
+  Lock,
   MapPin,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   UserRound,
+  Users,
 } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
+
+type FeatureItem = {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+};
+
+type FeatureSectionProps = {
+  id: string;
+  eyebrow: string;
+  title: string;
+  description: string;
+  features: FeatureItem[];
+  surface: 'canvas' | 'surface';
+  cta: {
+    href: string;
+    label: string;
+  };
+};
+
+function FeatureShowcaseSection({
+  id,
+  eyebrow,
+  title,
+  description,
+  features,
+  surface,
+  cta,
+}: FeatureSectionProps) {
+  const sectionBg = surface === 'canvas' ? 'bg-auth-canvas' : 'bg-auth-surface';
+  const cardBg = surface === 'canvas' ? 'bg-auth-surface' : 'bg-auth-canvas';
+  const iconBg = surface === 'canvas' ? 'bg-auth-canvas' : 'bg-auth-surface';
+
+  return (
+    <section id={id} className={`relative ${sectionBg}`}>
+      <div className="container mx-auto px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+        <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
+          <div>
+            <p className="inline-flex items-center gap-2 text-sm font-semibold text-auth-primary">
+              <span className="h-px w-8 bg-auth-primary" aria-hidden="true" />
+              {eyebrow}
+            </p>
+            <h2 className="mt-4 max-w-lg text-3xl leading-tight font-semibold tracking-[-0.035em] sm:text-4xl">
+              {title}
+            </h2>
+          </div>
+          <div className="flex flex-col gap-4 lg:items-end lg:justify-self-end">
+            <p className="max-w-2xl text-base leading-7 text-auth-muted sm:text-lg sm:leading-8">
+              {description}
+            </p>
+            <Link
+              href={cta.href}
+              className="group inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-auth-border bg-auth-surface px-5 py-2.5 text-sm font-semibold text-auth-foreground shadow-sm transition hover:border-auth-primary/40 hover:text-auth-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-primary lg:self-end"
+            >
+              {cta.label}
+              <ArrowRight
+                className="size-4 text-auth-primary transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </Link>
+          </div>
+        </div>
+
+        <ul role="list" className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {features.map(({ icon: Icon, title: itemTitle, description: itemDescription }) => (
+            <li
+              key={itemTitle}
+              className={`group relative flex min-h-56 flex-col overflow-hidden rounded-3xl border border-auth-border ${cardBg} p-6 transition duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-auth-foreground/5 sm:p-7`}
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-8 -bottom-10 size-36 rounded-full bg-auth-primary/5 transition duration-300 group-hover:scale-125"
+              />
+              <span
+                className={`relative flex size-12 items-center justify-center rounded-2xl ${iconBg} text-auth-primary shadow-sm ring-1 ring-auth-border/70 transition group-hover:bg-auth-primary group-hover:text-auth-primary-foreground`}
+              >
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
+              <h3 className="relative mt-8 text-lg font-semibold tracking-tight">{itemTitle}</h3>
+              <p className="relative mt-2 text-sm leading-6 text-auth-muted">{itemDescription}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
 
 export default async function Home() {
   const t = await getTranslations('Home');
@@ -20,6 +116,30 @@ export default async function Home() {
     { icon: Search, title: t('discoverTitle'), description: t('discoverDescription') },
     { icon: UserRound, title: t('profileTitle'), description: t('profileDescription') },
     { icon: BriefcaseBusiness, title: t('applyTitle'), description: t('applyDescription') },
+  ];
+  const seekerFeatures: FeatureItem[] = [
+    {
+      icon: SlidersHorizontal,
+      title: t('seekerFilterTitle'),
+      description: t('seekerFilterDescription'),
+    },
+    { icon: Bookmark, title: t('seekerSaveTitle'), description: t('seekerSaveDescription') },
+    { icon: Lock, title: t('seekerPrivacyTitle'), description: t('seekerPrivacyDescription') },
+    { icon: Bell, title: t('seekerTrackTitle'), description: t('seekerTrackDescription') },
+  ];
+  const employerFeatures: FeatureItem[] = [
+    {
+      icon: BadgeCheck,
+      title: t('employerVerifyTitle'),
+      description: t('employerVerifyDescription'),
+    },
+    { icon: FilePlus2, title: t('employerPostTitle'), description: t('employerPostDescription') },
+    { icon: Users, title: t('employerManageTitle'), description: t('employerManageDescription') },
+    {
+      icon: Languages,
+      title: t('employerSafetyTitle'),
+      description: t('employerSafetyDescription'),
+    },
   ];
 
   return (
@@ -220,6 +340,26 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      <FeatureShowcaseSection
+        id="seeker-features"
+        eyebrow={t('forJobSeekers')}
+        title={t('seekerFeaturesTitle')}
+        description={t('seekerFeaturesIntro')}
+        features={seekerFeatures}
+        surface="canvas"
+        cta={{ href: '/jobs', label: t('searchJobs') }}
+      />
+
+      <FeatureShowcaseSection
+        id="employer-features"
+        eyebrow={t('forEmployers')}
+        title={t('employerFeaturesTitle')}
+        description={t('employerFeaturesIntro')}
+        features={employerFeatures}
+        surface="surface"
+        cta={{ href: '/register', label: auth('createAccount') }}
+      />
 
       <section id="for-employers" className="bg-auth-canvas">
         <div className="container mx-auto px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
