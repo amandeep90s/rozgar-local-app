@@ -13,9 +13,11 @@ import {
   UseGuards,
   UsePipes,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   jobSeekerProfileUpdateSchema,
+  jobSeekerPhotoUploadSchema,
   jobSeekerSkillsQuerySchema,
   applicationPageQuerySchema,
   createApplicationSchema,
@@ -28,6 +30,7 @@ import {
   savedJobStateSchema,
   type CreateApplication,
   type JobSeekerProfileUpdate,
+  type JobSeekerPhotoUpload,
   type JobSeekerSkillsQuery,
   type SavedJobsQuery,
 } from '@repo/contracts';
@@ -77,6 +80,27 @@ export class JobSeekerProfileController {
   @Header('Cache-Control', 'no-store')
   complete(@Req() request: JobSeekerRequest) {
     return this.profiles.complete(request.user.id);
+  }
+
+  @Post('profile/photo')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiZodResponse(jobSeekerProfileResponseSchema)
+  @Header('Cache-Control', 'no-store')
+  uploadPhoto(
+    @ApiValidatedBody(jobSeekerPhotoUploadSchema) input: JobSeekerPhotoUpload,
+    @Req() request: JobSeekerRequest,
+  ) {
+    return this.profiles.uploadPhoto(request.user.id, input);
+  }
+
+  @Delete('profile/photo')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiZodResponse(jobSeekerProfileResponseSchema)
+  @Header('Cache-Control', 'no-store')
+  removePhoto(@Req() request: JobSeekerRequest) {
+    return this.profiles.removePhoto(request.user.id);
   }
 
   @Get('skills')

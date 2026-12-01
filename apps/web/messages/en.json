@@ -196,6 +196,7 @@
       "backToJob": "Back to job",
       "empty": "No one has applied to this job yet.",
       "jobSeeker": "Job seeker",
+      "photoAlt": "Applicant profile photo",
       "locationUnspecified": "Location not specified",
       "experience": "Experience",
       "contact": "Contact",
@@ -279,9 +280,19 @@
     "deleteAccount": "Delete account"
   },
   "Portal": {
+    "cancel": "Cancel",
     "profilePhoto": "Profile photo (optional)",
     "profilePhotoDescription": "Your photo will be publicly visible if you choose to upload one.",
-    "profilePhotoUnavailable": "Photo uploads are not available yet. You can complete your profile without a photo.",
+    "profilePhotoHelp": "Choose a JPEG, PNG, or WebP image up to 5 MiB. Uploaded photos are public and can be viewed by anyone with the image URL.",
+    "profilePhotoConsent": "I understand this photo will be publicly visible and may be opened by anyone with its link.",
+    "profilePhotoUpload": "Upload photo",
+    "profilePhotoReplace": "Replace photo",
+    "profilePhotoRemove": "Remove photo",
+    "profilePhotoRemoveTitle": "Remove your profile photo?",
+    "profilePhotoRemoveDescription": "The photo will be removed from your profile and its Cloudinary image will be deleted.",
+    "profilePhotoInvalid": "Choose a non-empty JPEG, PNG, or WebP image no larger than 5 MiB.",
+    "profilePhotoReadFailed": "The selected image could not be read. Choose it again and retry.",
+    "profilePhotoAlt": "Your profile photo",
     "workspaceEmployer": "Employer workspace",
     "workspaceSeeker": "Job seeker workspace",
     "selectState": "Select a state",
@@ -964,7 +975,7 @@
       },
       "availability": {
         "title": "Service availability",
-        "body": "Features may change, be interrupted or contain errors. Public job search, job posting and applications depend on service configuration. Employer verification document uploads are disabled by default; profile photo uploads and account deletion are not implemented."
+        "body": "Features may change, be interrupted or contain errors. Public job search, job posting and applications depend on service configuration. Employer verification document uploads are disabled by default. Seeker profile photos are optional public images that users can replace or remove; account deletion is not implemented."
       },
       "liability": {
         "title": "Disclaimers and liability",
@@ -989,11 +1000,11 @@
       },
       "visibility": {
         "title": "Profile and contact visibility",
-        "body": "Email and phone visibility are controlled separately and are off by default. An employer's enabled contact details may be shown on public job listings. A job seeker's enabled contact details may be shown to an authorized employer receiving that person's application, not on public profiles or job listings. The employer can also see the applicant's name, location, skills, experience and application message. Seeker profile photos cannot currently be uploaded."
+        "body": "Email and phone visibility are controlled separately and are off by default. An employer's enabled contact details may be shown on public job listings. A job seeker's enabled contact details may be shown to an authorized employer receiving that person's application, not on public profiles or job listings. The employer can also see the applicant's name, profile photo when uploaded, location, skills, experience and application message. Uploaded seeker photos are public Cloudinary images; anyone with the image URL can view them."
       },
       "sharing": {
         "title": "When information may be shared",
-        "body": "Authorized administrators may access information needed to operate and review the service, including reports and verification evidence when available. Service providers may process information to provide hosting, database, security and email services; email delivery uses Resend when configured. If you choose Google sign-in, Google processes authentication under its own policies. Cloudinary is the selected provider for employer verification evidence when enabled; real uploads remain disabled pending privacy and provider validation. Information may also be disclosed where required by applicable law."
+        "body": "Authorized administrators may access information needed to operate and review the service, including reports and verification evidence when available. Service providers may process information to provide hosting, database, security, image storage and email services; Cloudinary stores seeker profile photos and employer evidence when those features are enabled, and email delivery uses Resend when configured. If you choose Google sign-in, Google processes authentication under its own policies. Information may also be disclosed where required by applicable law."
       },
       "cookies": {
         "title": "Cookies and local storage",

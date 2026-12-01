@@ -7,7 +7,7 @@
 
 **Decision:** Use Cloudinary for employer verification evidence for now. Keep real uploads disabled until privacy approval and validation with synthetic files, including authorized access, expiry, deletion, and backup behavior.
 
-Seeker profile photos will also use Cloudinary, subject to a separate photo privacy and retention policy and validation before real uploads are enabled.
+Seeker profile photo upload, display, replacement, and removal are now implemented using Cloudinary. The configured Cloudinary credentials still need provider validation. Define and approve the separate photo privacy and retention policy before treating photo uploads as pilot-ready.
 
 ## 2. Privacy approval and deletion policy
 
@@ -17,15 +17,15 @@ The previously proposed 90-day evidence, seven-year history, and 30-day backup r
 
 **Backup objective:** Deleted-account data should not remain in backups. Inventory database and Cloudinary backups and verify whether individual-account removal is supported. Where it is not, prevent restoration of affected data and expire affected backups; define and test restore safeguards and obtain privacy-counsel approval for legal exceptions. Immediate per-account purge has not been verified or implemented. Do not disable application-wide backups.
 
-**Provider status:** AWS is planned but not yet in use; the Cloudinary account has not yet been created. Database backup, point-in-time recovery, Cloudinary backup, and restoration behavior therefore remain unverified.
+**Provider status:** Cloudinary credentials have been added to the local environment by the operator; account behavior and deletion capabilities have not been validated. AWS is planned but not yet in use. Database backup, point-in-time recovery, Cloudinary backup, and restoration behavior therefore remain unverified.
 
 **Answer:** Deletion scope recorded; written approval, active-account retention, provider capabilities, and restore safeguards remain to be verified.
 
 ## 3. Seeker profile photos
 
-**Decision:** Uploading a photo is optional, and a photo uploaded by a seeker may be viewed publicly. Cloudinary will be used. Uploads remain disabled until photo privacy and retention rules are approved.
+**Decision:** Uploading a photo is optional, and a photo uploaded by a seeker may be viewed publicly. Cloudinary is used. The profile form requires explicit acknowledgement of public visibility before upload.
 
-Define and approve the photo retention and deletion lifecycle, including replacement, account deletion, provider backups, and CDN invalidation, before enabling uploads. The current UI indicates the planned option but does not upload photos.
+Upload, display to the owner and employers receiving applications, replacement, and removal are implemented. The API requests Cloudinary CDN invalidation on deletion. Define and approve retention; validate provider deletion and CDN behavior; verify backup handling; and include photos in the future account-deletion processor before pilot use.
 
 ## 4. Direct account deletion and processing
 

@@ -3,6 +3,7 @@ import type { ExecutionContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { jobSeekerPhotoUploadSchema, jobSeekerProfileUpdateSchema } from '@repo/contracts';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
+import { SeekerProfilePhotoStorage } from '@/infrastructure/storage/seeker-profile-photo-storage.js';
 import { AuthService } from '@/modules/auth/services/auth.service.js';
 import { JobSeekerAuthGuard } from '@/modules/job-seeker/guards/job-seeker-auth.guard.js';
 import {
@@ -218,6 +219,7 @@ describe('JobSeekerProfileService', () => {
           provide: JobSeekerProfileRepository,
           useValue: { complete: vi.fn().mockRejectedValue(new JobSeekerProfileIncompleteError()) },
         },
+        { provide: SeekerProfilePhotoStorage, useValue: { upload: vi.fn(), delete: vi.fn() } },
       ],
     }).compile();
     const service = module.get(JobSeekerProfileService);

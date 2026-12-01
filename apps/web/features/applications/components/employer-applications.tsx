@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import type { EmployerApplicationListResponse, UpdateApplicationStatus } from '@repo/contracts';
 import { Button } from '@/components/ui/button';
@@ -111,6 +112,16 @@ export function EmployerApplications({
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
+                  {application.seeker.profilePhotoUrl && (
+                    <Image
+                      src={application.seeker.profilePhotoUrl}
+                      alt={t('photoAlt')}
+                      width={56}
+                      height={56}
+                      unoptimized
+                      className="mb-3 size-14 rounded-full border border-auth-border object-cover"
+                    />
+                  )}
                   <h2 className="font-semibold">{application.seeker.fullName ?? t('jobSeeker')}</h2>
                   <p className="mt-1 text-sm text-auth-muted">
                     {[application.seeker.cityName, application.seeker.stateName]

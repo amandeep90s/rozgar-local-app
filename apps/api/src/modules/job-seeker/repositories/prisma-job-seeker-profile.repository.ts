@@ -24,6 +24,7 @@ const profileSelect = {
   experienceSummary: true,
   educationSummary: true,
   addressText: true,
+  profilePhotoUrl: true,
   showEmail: true,
   showPhone: true,
   completedAt: true,
@@ -45,6 +46,7 @@ function toResponse(profile: ProfileRecord): JobSeekerProfileResponse {
     experienceSummary: profile.experienceSummary,
     educationSummary: profile.educationSummary,
     addressText: profile.addressText,
+    profilePhotoUrl: profile.profilePhotoUrl,
     skills: profile.skills.map(({ skill }) => skill),
     showEmail: profile.showEmail,
     showPhone: profile.showPhone,
@@ -166,6 +168,58 @@ export class PrismaJobSeekerProfileRepository implements JobSeekerProfileReposit
         select: profileSelect,
       });
       return toResponse(completed);
+    });
+  }
+
+  async findPhoto(userId: string): Promise<{ url: string; publicId: string } | null> {
+    const profile = await this.prisma.client.seekerProfile.findUnique({
+      where: { userId },
+      select: { profilePhotoUrl: true, profilePhotoPublicId: true },
+    });
+    if (!profile?.profilePhotoUrl || !profile.profilePhotoPublicId) return null;
+    return { url: profile.profilePhotoUrl, publicId: profile.profilePhotoPublicId };
+  }
+
+  async replacePhoto(
+    userId: string,
+    photo: { url: string; publicId: string },
+  ): Promise<{ profile: JobSeekerProfileResponse; previousPublicId: string | null }> {
+    return this.prisma.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "users" WHERE "id" = ${userId}::uuid FOR UPDATE`;
+      const current = await tx.seekerProfile.findUnique({
+        where: { userId },
+        select: { profilePhotoPublicId: true },
+      });
+      await tx.seekerProfile.upsert({
+        where: { userId },
+        create: { userId, profilePhotoUrl: photo.url, profilePhotoPublicId: photo.publicId },
+        update: { profilePhotoUrl: photo.url, profilePhotoPublicId: photo.publicId },
+        select: { id: true },
+      });
+      const profile = await tx.seekerProfile.findUniqueOrThrow({
+        where: { userId },
+        select: profileSelect,
+      });
+      return {
+        profile: toResponse(profile),
+        previousPublicId: current?.profilePhotoPublicId ?? null,
+      };
+    });
+  }
+
+  async removePhoto(userId: string, expectedPublicId: string): Promise<JobSeekerProfileResponse> {
+    return this.prisma.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "users" WHERE "id" = ${userId}::uuid FOR UPDATE`;
+      await tx.seekerProfile.updateMany({
+        where: { userId, profilePhotoPublicId: expectedPublicId },
+        data: { profilePhotoUrl: null, profilePhotoPublicId: null },
+      });
+      const profile = await tx.seekerProfile.findUnique({
+        where: { userId },
+        select: profileSelect,
+      });
+      if (!profile) throw new JobSeekerProfileNotFoundError();
+      return toResponse(profile);
     });
   }
 }

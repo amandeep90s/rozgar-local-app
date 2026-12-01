@@ -154,7 +154,7 @@ test('terms and privacy drafts show product-specific sections in all supported l
       privacy: 'Profile and contact visibility',
       draft: 'Draft policy',
       termsDetail: 'Withdrawal is final',
-      privacyDetail: 'Seeker profile photos cannot currently be uploaded.',
+      privacyDetail: 'Uploaded seeker photos are public Cloudinary images',
     },
     {
       code: 'hi',
@@ -162,7 +162,7 @@ test('terms and privacy drafts show product-specific sections in all supported l
       privacy: 'प्रोफ़ाइल और संपर्क दृश्यता',
       draft: 'नीति का मसौदा',
       termsDetail: 'वापसी अंतिम है',
-      privacyDetail: 'प्रोफ़ाइल फ़ोटो अभी अपलोड नहीं की जा सकती',
+      privacyDetail: 'अपलोड की गई फ़ोटो Cloudinary पर सार्वजनिक होती है',
     },
     {
       code: 'pa',
@@ -170,7 +170,7 @@ test('terms and privacy drafts show product-specific sections in all supported l
       privacy: 'ਪ੍ਰੋਫਾਈਲ ਅਤੇ ਸੰਪਰਕ ਦੀ ਦਿੱਖ',
       draft: 'ਨੀਤੀ ਦਾ ਮਸੌਦਾ',
       termsDetail: 'ਵਾਪਸੀ ਅੰਤਿਮ ਹੈ',
-      privacyDetail: 'ਪ੍ਰੋਫਾਈਲ ਫੋਟੋ ਇਸ ਵੇਲੇ ਅੱਪਲੋਡ ਨਹੀਂ ਕੀਤੀ ਜਾ ਸਕਦੀ',
+      privacyDetail: 'ਅੱਪਲੋਡ ਕੀਤੀਆਂ ਫੋਟੋਆਂ Cloudinary ਉੱਤੇ ਜਨਤਕ ਹਨ',
     },
   ]) {
     await context.addCookies([
