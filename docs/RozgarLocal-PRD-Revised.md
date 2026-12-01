@@ -17,7 +17,7 @@
 
 RozgarLocal addresses a local hiring problem: job seekers often cannot find trustworthy nearby vacancies, while small employers rely on word of mouth and fragmented channels to reach suitable workers. The MVP must prove a complete, safe hiring loop in a defined Punjab pilot: an employer creates a business profile, passes verification, publishes a vacancy, a job seeker discovers and applies to it, and the employer can review and update the application while both sides receive clear status feedback.
 
-The repository contains authentication, role-specific profiles, employer verification evidence intake and reviewer download code, public job discovery, applications and employer review, saved jobs, report intake, notification inbox/read-state code, and admin user-suspension API/UI code. New user suspensions and verification uploads are disabled by default. Direct account deletion and seeker photo uploads are not implemented. These slices have not yet been validated as an end-to-end marketplace. A database model, screen, or API for one slice is not counted as a completed user journey.
+The repository contains authentication, role-specific profiles, employer verification evidence intake and reviewer download code, public job discovery, applications and employer review, saved jobs, report intake, notification inbox/read-state code, and admin user-suspension API/UI code. New user suspensions and employer verification uploads are disabled by default. Direct account deletion is not implemented. Seeker photo upload, display, replacement, and removal are implemented in code; provider and retention behavior still need validation. These slices have not yet been validated as an end-to-end marketplace. A database model, screen, or API for one slice is not counted as a completed user journey.
 
 This revised PRD keeps the MVP deliberately focused. It retains the current single-role account behavior, email/password plus Google authentication, and the state/city profile location flow. It makes the architecture's alternative proposals explicit, identifies which are deferred, and prioritizes the missing transaction flows that directly solve the local hiring problem.
 
@@ -134,16 +134,16 @@ Priority definitions: **P0** is required for the controlled MVP pilot; **P1** fo
 
 ### 6.2 Job seeker profile
 
-| ID      | Requirement                                                                                      | Priority | Current status                                                                                                                        |
-| ------- | ------------------------------------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| SEEK-01 | A job seeker can save and resume an incomplete profile, then complete required fields.           | P0       | Implemented in code; end-to-end enforcement validation pending                                                                        |
-| SEEK-02 | Minimum profile includes name, phone, state, city, and experience level including no experience. | P0       | Implemented in code                                                                                                                   |
-| SEEK-03 | Profile supports experience summary, up to 50 skills, and contact visibility settings.           | P0       | Implemented in code; skill seed run still needs confirmation                                                                          |
-| SEEK-04 | State and city selection use searchable controls; changing state clears the selected city.       | P0       | Implemented in code                                                                                                                   |
-| SEEK-05 | Optional education, profile image, and detailed address can be added.                            | P1       | Education and address implemented; photo request validation exists, but upload, display, replacement, and removal are not implemented |
-| SEEK-06 | A job seeker can browse jobs without registering; authentication is required to apply.           | P0       | API and UI code present; browser validation pending                                                                                   |
-| SEEK-07 | A job seeker can view application history and status, and withdraw where allowed.                | P0       | APPLIED/REVIEWING withdrawal implemented with focused repository tests; test execution and browser validation pending                 |
-| SEEK-08 | A job seeker can save and remove saved jobs.                                                     | P0       | API, contracts, saved-jobs page, and job-detail controls implemented; API/browser validation pending                                  |
+| ID      | Requirement                                                                                      | Priority | Current status                                                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| SEEK-01 | A job seeker can save and resume an incomplete profile, then complete required fields.           | P0       | Implemented in code; end-to-end enforcement validation pending                                                                      |
+| SEEK-02 | Minimum profile includes name, phone, state, city, and experience level including no experience. | P0       | Implemented in code                                                                                                                 |
+| SEEK-03 | Profile supports experience summary, up to 50 skills, and contact visibility settings.           | P0       | Implemented in code; skill seed run still needs confirmation                                                                        |
+| SEEK-04 | State and city selection use searchable controls; changing state clears the selected city.       | P0       | Implemented in code                                                                                                                 |
+| SEEK-05 | Optional education, profile image, and detailed address can be added.                            | P1       | Profile photo upload, display, replacement, and removal implemented; validate Cloudinary provider behavior, retention, and deletion |
+| SEEK-06 | A job seeker can browse jobs without registering; authentication is required to apply.           | P0       | API and UI code present; browser validation pending                                                                                 |
+| SEEK-07 | A job seeker can view application history and status, and withdraw where allowed.                | P0       | APPLIED/REVIEWING withdrawal implemented with focused repository tests; test execution and browser validation pending               |
+| SEEK-08 | A job seeker can save and remove saved jobs.                                                     | P0       | API, contracts, saved-jobs page, and job-detail controls implemented; API/browser validation pending                                |
 
 Contact privacy requirements:
 
@@ -151,7 +151,7 @@ Contact privacy requirements:
 - A seeker's contact details are never shown on a public profile or job listing.
 - When permitted, only an employer receiving that seeker's application may access the enabled contact fields.
 - Enforce audience rules in API responses and authorization checks.
-- Seeker photos are optional and will be publicly viewable when uploaded; use Cloudinary after the photo privacy, retention, deletion, and storage policies are approved and validated. Uploads are not currently implemented.
+- Seeker photos are optional, require explicit user confirmation, and are publicly viewable when uploaded. Cloudinary upload, replacement, removal, and applicant display are implemented; retention periods, account-deletion integration, backup behavior, and provider/CDN invalidation still need validation.
 
 ### 6.3 Employer profile and verification
 
@@ -312,7 +312,7 @@ Status updated against repository code on 1 December 2026. This is a code review
 | Engineering foundation  | Turborepo, Next.js web, NestJS API, shared contracts, Prisma schema/migrations, env validation, API health endpoint.                                                                                                                                         | Clean environment, CI/deployment pipeline, target DB migration/seed validation, monitoring, backups, production setup.                                                                                         |
 | Authentication          | Email/password register/login, email verification and resend flow, password recovery, refresh/logout, Google OAuth flow and provider linking code.                                                                                                           | Google credentials/environment, resend-verification throttling and delivery validation; end-to-end/security review.                                                                                            |
 | Role policy             | Registration and current account model support one fixed role. Admins cannot change user roles.                                                                                                                                                              | Keep aligned across future APIs; multi-role architecture option is deferred.                                                                                                                                   |
-| Job seeker profile      | Draft save/completion, state/city comboboxes, paginated searchable skills, contact settings, optional education/address, workspace overview, loading/error UX. Photo upload request validation and a disabled file control are present.                      | Implement photo upload, display, replacement and removal; configure Cloudinary and validate privacy and deletion behavior. Confirm seed and profile journeys.                                                  |
+| Job seeker profile      | Draft save/completion, state/city comboboxes, paginated searchable skills, contact settings, optional education/address, workspace overview, loading/error UX, and optional Cloudinary photo upload/display/replacement/removal.                             | Validate Cloudinary behavior, retention, replacement/removal and future account-deletion integration. Confirm seed and profile journeys.                                                                       |
 | Employer profile        | Draft save/completion, contact settings, verification status/feedback, evidence confirmation, owner deletion, re-review rules, and upload/submission code.                                                                                                   | Uploads disabled by default; configure and validate private storage, deletion and resubmission; run end-to-end tests.                                                                                          |
 | Employer job management | Draft/create/edit and publish/pause/close/fill API/UI; verified-employer publication gate; category/skill lookup and form fields are implemented.                                                                                                            | Confirm persistence against target DB; validate lifecycle and category/skill selection in the browser.                                                                                                         |
 | Public discovery        | Public active-job listing, category, detail and filter API/UI code; employer contact visibility enforced by API; pagination retains all active filters.                                                                                                      | Validate details, error/retry states, privacy, accessibility and browser journeys.                                                                                                                             |
@@ -351,7 +351,7 @@ Prisma models for jobs, applications, saved jobs, notifications, reports, and ot
 - **Core marketplace:** validate job category/skill selection, close/fill/expiry, search filter preservation, saved jobs, and discovery through employer review in the browser.
 - **Safety and communication:** validate report submission/admin review, notification outbox retries, inbox/read state, and configured operational alerts. Validate suspension concurrency, authorization, session revocation, and job visibility before enabling new suspensions.
 - **Account and operations:** validate the disabled direct-deletion action, then implement secure confirmation and its processor and backup lifecycle; document privacy approval and validate migrations, master-data seeding, authentication, deployment, monitoring, backup restoration, accessibility, localization, and security before pilot.
-- **Optional seeker photos:** implement upload, display, replacement, and removal; configure Cloudinary and validate the privacy and deletion lifecycle before enabling uploads.
+- **Optional seeker photos:** validate Cloudinary upload and CDN invalidation, define approved retention, verify backup behavior, and include photo deletion in the future account-deletion processor.
 
 ## 11. Implementation summary
 
@@ -359,7 +359,7 @@ Prisma models for jobs, applications, saved jobs, notifications, reports, and ot
 - The API applies `/api/v1` and registers Swagger; runtime contract validation remains pending.
 - Admin suspension and reactivation code exists. New suspensions are disabled by default until the safeguards and complete flow are validated.
 - Account deletion remains disabled: blocker checks and internal re-authentication are groundwork, not a deletion processor.
-- Seeker photo upload, display, replacement, and removal are not implemented. Employer evidence uploads remain disabled pending provider and privacy validation.
+- Seeker photo upload, display, replacement, and removal are implemented; Cloudinary and retention validation remain pending. Employer evidence uploads remain disabled pending provider and privacy validation.
 - PWA, multi-role accounts, phone OTP, and offline application submission are outside the current MVP scope.
 
 ## 12. Pending decisions and risks
@@ -437,7 +437,7 @@ The sequence below prioritizes the actual product problem. Complete each stage a
 ### Stage 5: Prepare and run the Punjab pilot
 
 - Validate authentication, authorization, privacy, moderation, and deletion behavior.
-- Implement and validate direct account deletion and its data, upload, retry, and backup safeguards before enabling it. Implement optional seeker photo handling when its privacy and provider prerequisites are ready.
+- Implement and validate direct account deletion and its data, upload, retry, and backup safeguards before enabling it. Validate seeker photo retention and provider deletion behavior and include photos in account-deletion cleanup.
 - Complete migration/seed checks, CI, security review, backup restoration, monitoring, and deployment rollback procedures.
 - Complete accessibility, language quality, and mobile usability reviews.
 - Recruit pilot employers/listings and a small seeker cohort, measure outcomes, and resolve issues before wider promotion.

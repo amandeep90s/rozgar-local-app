@@ -75,6 +75,7 @@ export const jobSeekerProfileResponseSchema = z.strictObject({
   experienceSummary: z.string().nullable(),
   educationSummary: z.string().nullable(),
   addressText: z.string().nullable(),
+  profilePhotoUrl: z.url().nullable(),
   skills: z.array(z.strictObject({ id: z.uuid(), name: z.string() })),
   showEmail: z.boolean(),
   showPhone: z.boolean(),

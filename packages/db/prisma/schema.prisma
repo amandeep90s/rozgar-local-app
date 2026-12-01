@@ -371,6 +371,7 @@ model SeekerProfile {
   headline                 String?
   bio                      String?
   profilePhotoUrl          String?
+  profilePhotoPublicId     String?
   locationId               String?          @db.Uuid
   stateName                String?
   cityName                 String?

@@ -7,6 +7,7 @@ import {
   employerJobUpdateSchema,
   jobSeekerSkillsQuerySchema,
   employerVerificationDocumentUploadSchema,
+  jobSeekerPhotoUploadSchema,
   createApplicationSchema,
   applicationPageQuerySchema,
   updateApplicationStatusSchema,
@@ -25,6 +26,8 @@ import {
   portalUpdateSchemas,
   saveEmployerProfile,
   saveJobSeekerProfile,
+  uploadJobSeekerProfilePhoto,
+  removeJobSeekerProfilePhoto,
   listEmployerJobs,
   getEmployerJob,
   createEmployerJob,
@@ -135,6 +138,32 @@ export async function saveJobSeekerProfileAction(input: unknown) {
     };
   const result = await perform(() => saveJobSeekerProfile(parsed.data));
   if (result.ok) revalidatePath('/job-seeker');
+  return result;
+}
+
+export async function uploadJobSeekerProfilePhotoAction(input: unknown) {
+  const parsed = jobSeekerPhotoUploadSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false as const,
+      status: 400,
+      message: parsed.error.issues[0]?.message ?? 'Choose a supported image up to 5 MiB.',
+    };
+  }
+  const result = await perform(() => uploadJobSeekerProfilePhoto(parsed.data));
+  if (result.ok) {
+    revalidatePath('/job-seeker');
+    revalidatePath('/employer');
+  }
+  return result;
+}
+
+export async function removeJobSeekerProfilePhotoAction() {
+  const result = await perform(removeJobSeekerProfilePhoto);
+  if (result.ok) {
+    revalidatePath('/job-seeker');
+    revalidatePath('/employer');
+  }
   return result;
 }
 

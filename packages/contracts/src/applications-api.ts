@@ -74,6 +74,7 @@ export const employerApplicationSchema = z.strictObject({
     experienceSummary: z.string().nullable(),
     cityName: z.string().nullable(),
     stateName: z.string().nullable(),
+    profilePhotoUrl: z.url().nullable(),
     email: z.string().email().nullable(),
     phone: z.string().nullable(),
     skills: z.array(z.string()),

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@/infrastructure/database/database.module.js';
+import { SeekerProfilePhotoStorage } from '@/infrastructure/storage/seeker-profile-photo-storage.js';
 import { AuthModule } from '@/modules/auth/auth.module.js';
 import { JobSeekerAuthGuard } from '@/modules/job-seeker/guards/job-seeker-auth.guard.js';
 import { JobSeekerProfileController } from '@/modules/job-seeker/job-seeker-profile.controller.js';
@@ -17,6 +18,7 @@ import { SavedJobsService } from '@/modules/job-seeker/services/saved-jobs.servi
   providers: [
     JobSeekerAuthGuard,
     JobSeekerProfileService,
+    SeekerProfilePhotoStorage,
     SavedJobsService,
     { provide: JobSeekerProfileRepository, useClass: PrismaJobSeekerProfileRepository },
     { provide: SavedJobsRepository, useClass: PrismaSavedJobsRepository },
