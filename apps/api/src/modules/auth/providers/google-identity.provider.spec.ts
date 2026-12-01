@@ -69,6 +69,27 @@ describe('GoogleIdentityProvider', () => {
     await expect(provider.verify(request)).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
+  it('requires a recent Google authentication time for re-authentication', async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const payload = {
+      sub: 'subject',
+      email: 'user@example.com',
+      email_verified: true,
+      nonce: request.nonce,
+    };
+    for (const auth_time of [undefined, now - 301, now + 60]) {
+      google.verifyIdToken.mockResolvedValue({ getPayload: () => ({ ...payload, auth_time }) });
+      await expect(provider.verifyFresh(request)).rejects.toBeInstanceOf(UnauthorizedException);
+    }
+    google.verifyIdToken.mockResolvedValue({
+      getPayload: () => ({ ...payload, auth_time: now - 60 }),
+    });
+    await expect(provider.verifyFresh(request)).resolves.toMatchObject({
+      subject: 'subject',
+      authenticatedAt: now - 60,
+    });
+  });
+
   it('fails explicitly when the client is not configured', async () => {
     const secret = config.GOOGLE_CLIENT_SECRET;
     config.GOOGLE_CLIENT_SECRET = '';

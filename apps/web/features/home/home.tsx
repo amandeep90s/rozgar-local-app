@@ -1,4 +1,5 @@
 import { listPublicJobs } from '@/features/jobs/public-jobs-api';
+import { JobSearchLocationFields } from '@/features/jobs/components/job-search-location-fields';
 import type { PublicJobListResponse } from '@repo/contracts';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -241,7 +242,7 @@ export default async function Home() {
                       {t('forJobSeekers')}
                     </span>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-3">
                     <div className="grid gap-1.5">
                       <label
                         htmlFor="home-job-keyword"
@@ -258,6 +259,7 @@ export default async function Home() {
                           id="home-job-keyword"
                           name="keyword"
                           type="search"
+                          maxLength={200}
                           placeholder={t('keywordPlaceholder')}
                           autoCorrect="off"
                           spellCheck={false}
@@ -266,28 +268,8 @@ export default async function Home() {
                         />
                       </div>
                     </div>
-                    <div className="grid gap-1.5">
-                      <label
-                        htmlFor="home-job-city"
-                        className="text-xs font-semibold text-auth-muted"
-                      >
-                        {t('location')}
-                      </label>
-                      <div className="relative flex items-center">
-                        <MapPin
-                          className="pointer-events-none absolute left-3.5 size-4 text-auth-primary"
-                          aria-hidden="true"
-                        />
-                        <input
-                          id="home-job-city"
-                          name="cityName"
-                          type="text"
-                          placeholder={t('locationPlaceholder')}
-                          autoComplete="address-level2"
-                          enterKeyHint="search"
-                          className="min-h-11 w-full rounded-xl border border-auth-border bg-auth-surface pr-3 pl-10 text-sm text-auth-foreground placeholder:text-auth-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-primary"
-                        />
-                      </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <JobSearchLocationFields initialStateName="" initialCityName="" />
                     </div>
                   </div>
                   <button
@@ -373,7 +355,7 @@ export default async function Home() {
               {PUNJAB_CITIES.map((city) => (
                 <li key={city}>
                   <Link
-                    href={`/jobs?cityName=${encodeURIComponent(city)}`}
+                    href={`/jobs?stateName=Punjab&cityName=${encodeURIComponent(city)}`}
                     className="inline-flex min-h-9 items-center rounded-full px-3.5 py-1.5 text-sm font-medium text-auth-foreground transition hover:bg-auth-surface hover:text-auth-primary hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-primary"
                   >
                     {city}

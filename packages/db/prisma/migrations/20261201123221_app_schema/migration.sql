@@ -2,7 +2,7 @@
 CREATE TYPE "UserRole" AS ENUM ('JOB_SEEKER', 'EMPLOYER', 'ADMIN');
 
 -- CreateEnum
-CREATE TYPE "AccountStatus" AS ENUM ('ACTIVE', 'PENDING', 'SUSPENDED', 'DISABLED', 'DELETED');
+CREATE TYPE "AccountStatus" AS ENUM ('ACTIVE', 'PENDING', 'SUSPENDED', 'DISABLED', 'DELETION_PENDING', 'DELETED');
 
 -- CreateEnum
 CREATE TYPE "AuthProvider" AS ENUM ('EMAIL_PASSWORD', 'GOOGLE');
@@ -50,6 +50,9 @@ CREATE TYPE "ApplicationStatus" AS ENUM ('APPLIED', 'REVIEWING', 'SHORTLISTED', 
 CREATE TYPE "NotificationType" AS ENUM ('APPLICATION_SUBMITTED', 'APPLICATION_STATUS_CHANGED', 'NEW_APPLICATION_RECEIVED', 'EMPLOYER_VERIFICATION_SUBMITTED', 'EMPLOYER_VERIFICATION_APPROVED', 'EMPLOYER_VERIFICATION_REJECTED', 'EMPLOYER_VERIFICATION_NEEDS_INFO', 'JOB_APPROVED', 'JOB_REJECTED', 'JOB_PAUSED', 'JOB_REMOVED', 'ACCOUNT_NOTICE', 'SAFETY_NOTICE', 'SYSTEM');
 
 -- CreateEnum
+CREATE TYPE "NotificationEmailStatus" AS ENUM ('NOT_REQUIRED', 'PENDING', 'SENT', 'SKIPPED', 'FAILED');
+
+-- CreateEnum
 CREATE TYPE "ReportReason" AS ENUM ('FAKE_JOB', 'FRAUD_OR_SCAM', 'REQUESTS_MONEY', 'MISLEADING_INFORMATION', 'DISCRIMINATION', 'HARASSMENT_OR_ABUSE', 'IMPERSONATION', 'UNSAFE_WORK', 'SPAM', 'OTHER');
 
 -- CreateEnum
@@ -79,6 +82,7 @@ CREATE TABLE "users" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "deletedAt" TIMESTAMP(3),
+    "anonymizedAt" TIMESTAMP(3),
 
     CONSTRAINT "users_pkey" PRIMARY KEY ("id")
 );
@@ -246,6 +250,7 @@ CREATE TABLE "employer_documents" (
     "employerId" UUID NOT NULL,
     "documentType" "EmployerDocumentType" NOT NULL,
     "storageKey" TEXT NOT NULL,
+    "storageAssetId" TEXT,
     "originalName" TEXT,
     "mimeType" VARCHAR(120),
     "fileSizeBytes" BIGINT,
@@ -415,6 +420,7 @@ CREATE TABLE "saved_jobs" (
 CREATE TABLE "notifications" (
     "id" UUID NOT NULL,
     "userId" UUID NOT NULL,
+    "outboxId" UUID,
     "type" "NotificationType" NOT NULL,
     "title" TEXT NOT NULL,
     "body" TEXT NOT NULL,
@@ -425,6 +431,32 @@ CREATE TABLE "notifications" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "notifications_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "notification_outbox" (
+    "id" UUID NOT NULL,
+    "userId" UUID NOT NULL,
+    "type" "NotificationType" NOT NULL,
+    "title" TEXT NOT NULL,
+    "body" TEXT NOT NULL,
+    "resourceType" TEXT,
+    "resourceId" UUID,
+    "data" JSONB,
+    "attempts" INTEGER NOT NULL DEFAULT 0,
+    "nextAttemptAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "processedAt" TIMESTAMP(3),
+    "failedAt" TIMESTAMP(3),
+    "lastError" VARCHAR(100),
+    "emailStatus" "NotificationEmailStatus" NOT NULL DEFAULT 'NOT_REQUIRED',
+    "emailAttempts" INTEGER NOT NULL DEFAULT 0,
+    "emailNextAttemptAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "emailSentAt" TIMESTAMP(3),
+    "emailFailedAt" TIMESTAMP(3),
+    "emailLastError" VARCHAR(100),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "notification_outbox_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -642,10 +674,19 @@ CREATE INDEX "saved_jobs_seekerProfileId_createdAt_idx" ON "saved_jobs"("seekerP
 CREATE UNIQUE INDEX "saved_jobs_seekerProfileId_jobId_key" ON "saved_jobs"("seekerProfileId", "jobId");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "notifications_outboxId_key" ON "notifications"("outboxId");
+
+-- CreateIndex
 CREATE INDEX "notifications_userId_readAt_createdAt_idx" ON "notifications"("userId", "readAt", "createdAt");
 
 -- CreateIndex
 CREATE INDEX "notifications_resourceType_resourceId_idx" ON "notifications"("resourceType", "resourceId");
+
+-- CreateIndex
+CREATE INDEX "notification_outbox_due_idx" ON "notification_outbox"("processedAt", "failedAt", "nextAttemptAt", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "notification_outbox_email_due_idx" ON "notification_outbox"("emailStatus", "emailNextAttemptAt", "createdAt");
 
 -- CreateIndex
 CREATE INDEX "reports_status_createdAt_idx" ON "reports"("status", "createdAt");
@@ -760,6 +801,12 @@ ALTER TABLE "saved_jobs" ADD CONSTRAINT "saved_jobs_jobId_fkey" FOREIGN KEY ("jo
 
 -- AddForeignKey
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "notifications" ADD CONSTRAINT "notifications_outboxId_fkey" FOREIGN KEY ("outboxId") REFERENCES "notification_outbox"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "notification_outbox" ADD CONSTRAINT "notification_outbox_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "reports" ADD CONSTRAINT "reports_reporterId_fkey" FOREIGN KEY ("reporterId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;

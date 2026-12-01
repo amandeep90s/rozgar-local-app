@@ -17,6 +17,16 @@ describe('API configuration', () => {
     );
   });
 
+  it('keeps new user suspensions disabled by default and rejects invalid settings', () => {
+    expect(validateEnvironment({}).ADMIN_USER_SUSPENSION_ENABLED).toBe('false');
+    expect(
+      validateEnvironment({ ADMIN_USER_SUSPENSION_ENABLED: 'true' }).ADMIN_USER_SUSPENSION_ENABLED,
+    ).toBe('true');
+    expect(() => validateEnvironment({ ADMIN_USER_SUSPENSION_ENABLED: 'yes' })).toThrow(
+      'Invalid API configuration',
+    );
+  });
+
   it('accepts an optional HTTPS notification alert webhook', () => {
     expect(
       validateEnvironment({ NOTIFICATION_ALERT_WEBHOOK_URL: '' }).NOTIFICATION_ALERT_WEBHOOK_URL,

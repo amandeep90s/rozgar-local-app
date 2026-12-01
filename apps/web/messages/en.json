@@ -260,42 +260,28 @@
   },
   "AccountDeletion": {
     "title": "Account deletion",
-    "description": "Review and manage a request to delete your account.",
-    "processingNotice": "Account deletion processing is not enabled yet. This form only records your request and will not delete your account or data.",
-    "loading": "Loading deletion request...",
+    "description": "Review the requirements for deleting your account.",
+    "processingNotice": "Account deletion is not available yet. Your account and data will not be deleted.",
+    "prerequisitesTitle": "Before account deletion",
+    "prerequisitesDescription": "Close open jobs and resolve active applications before confirming deletion. These counts can change.",
+    "prerequisitesLoading": "Checking jobs and applications...",
+    "prerequisitesFailed": "Could not check jobs and applications. Please try again.",
+    "openJobs": "Jobs to close: {count}.",
+    "withdrawableApplications": "Applications to withdraw: {count}.",
+    "applicationsRequiringSupport": "Applications requiring employer or support intervention: {count}.",
+    "manageJobs": "Manage jobs",
+    "manageApplications": "View applications",
+    "noPrerequisites": "No blocking jobs or applications were found. Confirmation is still unavailable.",
+    "refreshPrerequisites": "Refresh checks",
+    "showingExamples": "Showing up to five jobs. Open Manage jobs to see all.",
+    "showingApplications": "Showing up to five applications. Open View applications to see all.",
     "retry": "Retry",
-    "loadFailed": "Your deletion request could not be loaded. Please try again.",
-    "sessionExpired": "Your session expired. Sign in again to manage your request.",
-    "actionFailed": "The request could not be updated. Please try again.",
-    "noRequest": "You have not submitted an account deletion request.",
-    "requestDeletion": "Start deletion request",
-    "requesting": "Starting request...",
-    "confirmRequest": "Confirm deletion request",
-    "cancelRequest": "Cancel request",
-    "requestedAt": "Requested {date}",
-    "statusRequested": "Confirmation required",
-    "statusConfirmed": "Request confirmed",
-    "statusProcessing": "Deletion processing started",
-    "statusCompleted": "Deletion request completed",
-    "statusCancelled": "Request cancelled",
-    "statusFailed": "Request processing failed",
-    "descriptionRequested": "Your request is recorded but will not proceed until you confirm it.",
-    "descriptionConfirmed": "Your account remains active. You can cancel this request before processing begins.",
-    "descriptionProcessing": "Processing has started and this request can no longer be cancelled.",
-    "descriptionCompleted": "This deletion request has been completed.",
-    "descriptionCancelled": "The request was cancelled. No deletion processing will be initiated.",
-    "descriptionFailed": "The request could not be completed. You can start a new request or contact support.",
-    "confirmTitle": "Confirm account deletion request?",
-    "confirmDescription": "This confirms your request but does not immediately delete your account or data. You can still cancel before processing begins.",
-    "cancelTitle": "Cancel account deletion request?",
-    "cancelDescription": "The request will be cancelled and will not proceed to processing.",
-    "keepRequest": "Go back",
-    "confirmAction": "Confirm request",
-    "cancelAction": "Cancel request",
-    "confirming": "Confirming...",
-    "cancelling": "Cancelling..."
+    "deleteAccount": "Delete account"
   },
   "Portal": {
+    "profilePhoto": "Profile photo (optional)",
+    "profilePhotoDescription": "Your photo will be publicly visible if you choose to upload one.",
+    "profilePhotoUnavailable": "Photo uploads are not available yet. You can complete your profile without a photo.",
     "workspaceEmployer": "Employer workspace",
     "workspaceSeeker": "Job seeker workspace",
     "selectState": "Select a state",
@@ -593,11 +579,9 @@
     "intro": "A simpler way for job seekers and employers to connect, starting in Punjab.",
     "explore": "See how it works",
     "searchTitle": "Find work near you",
-    "searchPreview": "Browse local jobs by title, location, category, and pay.",
+    "searchPreview": "Search by keyword and location, then refine by category and pay.",
     "keyword": "Job title or keyword",
     "keywordPlaceholder": "e.g. driver, tailor",
-    "location": "Location",
-    "locationPlaceholder": "City or district",
     "searchJobs": "Search jobs",
     "forJobSeekers": "For job seekers",
     "howItWorks": "How it works",
@@ -745,6 +729,22 @@
     "system": "System"
   },
   "Admin": {
+    "users": "Users",
+    "usersTitle": "User moderation",
+    "usersDescription": "Review and manage seeker and employer account access.",
+    "userName": "Name",
+    "userRole": "Role",
+    "userRoles": { "JOB_SEEKER": "Job seeker", "EMPLOYER": "Employer" },
+    "userStatuses": { "ACTIVE": "Active", "SUSPENDED": "Suspended" },
+    "suspendUser": "Suspend",
+    "reactivateUser": "Reactivate",
+    "suspensionDisabled": "New suspensions are disabled until validation is complete. Suspended accounts can still be reactivated.",
+    "noUsers": "No accounts found",
+    "noUsersDescription": "There are no active or suspended seeker or employer accounts on this page.",
+    "confirmSuspension": "Suspend this account?",
+    "confirmReactivation": "Reactivate this account?",
+    "suspensionEffects": "Sessions will be revoked. Published employer jobs will be hidden while the account is suspended.",
+    "reactivationEffects": "Eligible published jobs will become visible again. The user must sign in again.",
     "brand": "RozgarLocal Admin",
     "adminConsole": "Admin console",
     "accountMenu": "Open account menu for {name}",
@@ -937,14 +937,14 @@
     "terms": {
       "link": "Terms and conditions",
       "title": "Terms and conditions",
-      "intro": "These draft terms describe the proposed rules for using RozgarLocal, a platform being developed to connect job seekers and employers with local opportunities.",
+      "intro": "These draft terms describe the proposed rules for using RozgarLocal, a platform connecting job seekers and employers with local opportunities.",
       "acceptance": {
         "title": "Agreement to these terms",
         "body": "These terms apply to visitors, job seekers and employers using RozgarLocal. Review them and the privacy policy before using the service. If you do not agree to the final terms when published, do not use the service."
       },
       "account": {
         "title": "Your account",
-        "body": "Provide accurate, current information and use an email address you control. Keep your credentials and devices secure and do not share access to your account. Each public account is either a job seeker or an employer; changing roles is not currently supported. Complete the required profile before accessing your workspace. If you suspect unauthorized access, secure your email and sign-in accounts."
+        "body": "Provide accurate, current information and use an email address you control. Keep your credentials and devices secure and do not share access to your account. Each public account has one fixed role, job seeker or employer; neither users nor administrators can change it. Email registrations require verification. You may sign in with Google where configured; linking Google to an existing account requires signing in first and using the same verified email. Complete the required profile for relevant workspace actions. If you suspect unauthorized access, secure your email and sign-in accounts."
       },
       "use": {
         "title": "Acceptable use",
@@ -952,19 +952,19 @@
       },
       "hiring": {
         "title": "Job seekers and employers",
-        "body": "When hiring features become available, employers are responsible for accurate, lawful listings and fair treatment of applicants; job seekers are responsible for accurate applications. Each party should independently verify opportunities and the identity of the other party before sharing sensitive information or making payments. RozgarLocal does not guarantee a job, hire, wage, listing accuracy or the conduct of another user."
+        "body": "Employers are responsible for accurate, lawful listings and fair treatment of applicants; job seekers are responsible for accurate applications. Only verified employers may publish jobs. Browsing is public; applying requires a signed-in job seeker with a completed profile. Only one application per job is allowed. Applications can be withdrawn while applied or under review; withdrawal is final and the same job cannot be applied for again. Each party should independently verify opportunities and the identity of the other party before sharing sensitive information or making payments. RozgarLocal does not guarantee a job, hire, wage, listing accuracy or the conduct of another user."
       },
       "content": {
         "title": "Your content",
-        "body": "You retain rights in the content you submit and must have permission to share it. You grant RozgarLocal permission to store, process and display that content as needed to operate the service, subject to your settings and the privacy policy. Do not submit confidential or sensitive documents unless a supported feature specifically requests them."
+        "body": "You retain rights in the content you submit and must have permission to share it. You grant RozgarLocal permission to store, process and display that content as needed to operate the service, subject to your settings and the privacy policy. Signed-in users can report a job or employer; administrators may review reports and moderate listings. Employer verification requires relevant business evidence when uploads are enabled. Do not submit Aadhaar copies or numbers or biometric information as evidence, and do not send sensitive documents through unsupported channels."
       },
       "accountClosure": {
         "title": "Account restrictions and deletion",
-        "body": "Accounts may be restricted where needed to address misuse, security risks or legal requirements. Account deletion is not yet available. The planned deletion process requires closing applicable employer jobs or withdrawing eligible job seeker applications; the relevant states, retention rules and exceptions must be finalized before that feature launches."
+        "body": "Administrators may moderate listings. Account suspension and reactivation are subject to deployment settings; new suspensions are disabled by default. When enabled, suspension revokes sessions and hides an employer's published jobs until reactivation, when eligible jobs may become visible again. Account deletion is not available; the settings page only shows potential blockers and does not delete data. The approved design requires one confirmation after re-authentication, followed by session revocation and background deletion of related data and uploads, including shared job, application and report records. Employers must first close published, paused and pending-review jobs; seekers must withdraw applied or reviewing applications, while shortlisted or contacted applications require employer or support resolution. Processing and backup safeguards are not yet implemented."
       },
       "availability": {
         "title": "Service availability",
-        "body": "Features may change, be interrupted or contain errors. Public job search, job posting and applications are available. Employer verification document uploads and account deletion may not be available in every deployment."
+        "body": "Features may change, be interrupted or contain errors. Public job search, job posting and applications depend on service configuration. Employer verification document uploads are disabled by default; profile photo uploads and account deletion are not implemented."
       },
       "liability": {
         "title": "Disclaimers and liability",
@@ -978,34 +978,34 @@
     "privacy": {
       "link": "Privacy policy",
       "title": "Privacy policy",
-      "intro": "This draft explains how RozgarLocal handles information for the features currently implemented, and identifies important policies that must be finalized before launch.",
+      "intro": "This draft explains how RozgarLocal handles information for implemented features and identifies policies that must be finalized before launch.",
       "collection": {
         "title": "Information we may collect",
-        "body": "Account information includes your name, email, selected role, account status and authentication records. Passwords are stored as hashes, not plaintext. If you use Google sign-in, the service receives a Google account identifier, verified email and, when provided, your name. Profile information can include phone, state, city, skills and experience, or business and contact details. Technical information may include session records, IP addresses and security or diagnostic logs."
+        "body": "Account information includes your name, email, selected role, account status and authentication records. Passwords are stored as hashes, not plaintext. If you use Google sign-in, the service receives a Google account identifier, verified email and, when provided, your name. Profiles may include phone, state, city, address, skills, experience and education, or business and contact details. We also process job listings, saved jobs, applications and optional messages, application status history, reports, notifications, and administrative review and audit records. Technical information may include session records, IP addresses and security or diagnostic logs."
       },
       "use": {
         "title": "How information may be used",
-        "body": "Information is used to create and secure accounts, authenticate users, send verification and password-reset emails, save profiles and preferences, enforce access controls, support administration and maintain the service. Where required by law, additional notice or consent will be provided for specific processing."
+        "body": "Information is used to create and secure accounts, authenticate users, send verification and password-reset emails, save profiles and preferences, display and manage jobs and applications, deliver in-app and supported email notifications, review reports, enforce access controls and maintain the service. Where required by law, additional notice or consent will be provided for specific processing."
       },
       "visibility": {
         "title": "Profile and contact visibility",
-        "body": "Email and phone visibility are controlled separately and are off by default. The intended policy is that an employer may make enabled contact details public on its profile and jobs, while a job seeker's enabled details may be shown only to an authorized employer receiving that person's application, not publicly. Public job and application features are not yet available; these visibility rules must be enforced before they launch."
+        "body": "Email and phone visibility are controlled separately and are off by default. An employer's enabled contact details may be shown on public job listings. A job seeker's enabled contact details may be shown to an authorized employer receiving that person's application, not on public profiles or job listings. The employer can also see the applicant's name, location, skills, experience and application message. Seeker profile photos cannot currently be uploaded."
       },
       "sharing": {
         "title": "When information may be shared",
-        "body": "Authorized administrators may access information needed to operate and review the service. Service providers may process information to provide hosting, database, security and email services; the authentication email integration uses Resend. If you choose Google sign-in, Google processes the authentication under its own policies. Information may also be disclosed where required by applicable law."
+        "body": "Authorized administrators may access information needed to operate and review the service, including reports and verification evidence when available. Service providers may process information to provide hosting, database, security and email services; email delivery uses Resend when configured. If you choose Google sign-in, Google processes authentication under its own policies. Cloudinary is the selected provider for employer verification evidence when enabled; real uploads remain disabled pending privacy and provider validation. Information may also be disclosed where required by applicable law."
       },
       "cookies": {
         "title": "Cookies and local storage",
         "body": "The service uses cookies for authentication sessions, Google sign-in security and language preference. Browser storage may also be used for interface preferences such as theme. Blocking or clearing these can sign you out or reset preferences. Optional analytics and advertising cookies are not currently used."
       },
       "futureFeatures": {
-        "title": "Future job and verification features",
-        "body": "Job listings, applications and employer verification document uploads are planned but not yet available. Before these launch, the operator must define and disclose what additional information is collected, who can access it, the storage provider and safeguards, retention periods and deletion procedures. Do not upload verification evidence through unsupported channels."
+        "title": "Employer verification documents",
+        "body": "Employer verification evidence uploads are disabled by default. When enabled, the intended flow uses authenticated Cloudinary storage and administrator-only, audited access to short-lived download links; provider security and expiry require validation. Reviewers may download documents. Aadhaar copies or numbers and biometric information are not accepted; confirmation does not automatically inspect file contents. Before real uploads are enabled, retention, deletion, backups and privacy safeguards must be approved and validated. Do not upload evidence through unsupported channels."
       },
       "retention": {
         "title": "Retention",
-        "body": "Retention periods and deletion exceptions for accounts, sessions, logs, applications and verification evidence have not yet been finalized. These must be documented before launch, taking account of operational needs, security and applicable legal obligations."
+        "body": "Retention periods and deletion exceptions for active accounts, sessions, logs, applications and verification evidence have not yet been finalized. The approved deletion objective covers account-related data and uploads, including shared records, and aims to prevent deleted data returning from backups. Account deletion and backup safeguards are not implemented or verified; no immediate per-account backup deletion is promised. Retention and applicable legal obligations must be documented before launch."
       },
       "security": {
         "title": "Security",
@@ -1013,7 +1013,7 @@
       },
       "choices": {
         "title": "Your choices",
-        "body": "You can edit supported profile fields and change contact visibility settings. Depending on applicable law, you may have rights relating to access, correction, erasure or withdrawal of consent. Account deletion and a privacy request process are not yet available; the operator must publish an accessible request and grievance process before launch."
+        "body": "You can edit supported profile fields, change contact visibility settings, remove saved jobs and withdraw eligible applications. Depending on applicable law, you may have rights relating to access, correction, erasure or withdrawal of consent. Account deletion and a privacy request process are not yet available; the operator must publish an accessible request and grievance process before launch."
       },
       "contact": {
         "title": "Contact and updates",

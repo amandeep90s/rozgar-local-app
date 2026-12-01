@@ -4,6 +4,7 @@ import {
   adminEmployerVerificationDecisionSchema,
   adminJobModerationDecisionSchema,
   adminReportUpdateSchema,
+  adminUserSuspensionDecisionSchema,
 } from '@repo/contracts';
 
 describe('admin operation request schemas', () => {
@@ -15,6 +16,19 @@ describe('admin operation request schemas', () => {
 
   it('requires a reason for job moderation decisions', () => {
     expect(adminJobModerationDecisionSchema.safeParse({ decision: 'REMOVE' }).success).toBe(false);
+  });
+
+  it('requires a reason for suspension and reactivation', () => {
+    expect(
+      adminUserSuspensionDecisionSchema.safeParse({ decision: 'SUSPEND', reason: ' ' }).success,
+    ).toBe(false);
+    expect(adminUserSuspensionDecisionSchema.safeParse({ decision: 'REACTIVATE' }).success).toBe(
+      false,
+    );
+    expect(
+      adminUserSuspensionDecisionSchema.safeParse({ decision: 'REACTIVATE', reason: 'Resolved' })
+        .success,
+    ).toBe(true);
   });
 
   it('requires a resolution note for completed report reviews', () => {

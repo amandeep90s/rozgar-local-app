@@ -7,17 +7,15 @@ test('shows the running API status on the home page', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText('API status: Available');
 });
 
-test('home previews job discovery in a full-width responsive layout', async ({ page }) => {
+test('home offers job discovery in a full-width responsive layout', async ({ page }) => {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Find work near you' })).toBeVisible();
-    await expect(page.getByLabel('Job title or keyword')).toBeDisabled();
-    await expect(page.getByLabel('Location', { exact: true })).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Search jobs' })).toBeDisabled();
-    await expect(
-      page.getByText('Job search is coming soon. This search is not yet available.'),
-    ).toBeVisible();
+    const search = page.getByRole('form', { name: 'Find work near you' });
+    await expect(search.getByLabel('Job title or keyword')).toBeEnabled();
+    await expect(search.getByLabel('State', { exact: true })).toBeEnabled();
+    await expect(search.getByRole('button', { name: 'Search jobs' })).toBeEnabled();
     await expect(page.getByRole('heading', { name: 'Connect with local talent' })).toBeVisible();
     const main = await page.locator('main').boundingBox();
     const documentWidth = await page.evaluate(() => document.documentElement.clientWidth);
@@ -26,6 +24,47 @@ test('home previews job discovery in a full-width responsive layout', async ({ p
       width,
     );
   }
+});
+
+test('home search submits keyword and selected location to job search', async ({ page }) => {
+  await page.route('**/jobs?*', async (route) => {
+    await route.fulfill({ contentType: 'text/html', body: '<title>Search received</title>' });
+  });
+  await page.goto('/');
+  const search = page.getByRole('form', { name: 'Find work near you' });
+  await search.getByLabel('Job title or keyword').fill('driver & helper');
+  await search.getByLabel('State', { exact: true }).click();
+  await page.getByRole('option', { name: 'Punjab', exact: true }).click();
+  await search.getByLabel('City', { exact: true }).click();
+  await page.getByRole('option', { name: 'Ludhiana', exact: true }).click();
+  await search.getByRole('button', { name: 'Search jobs' }).click();
+  await expect(page).toHaveTitle('Search received');
+
+  const url = new URL(page.url());
+  expect(url.pathname).toBe('/jobs');
+  expect(url.searchParams.get('keyword')).toBe('driver & helper');
+  expect(url.searchParams.get('stateName')).toBe('Punjab');
+  expect(url.searchParams.get('cityName')).toBe('Ludhiana');
+});
+
+test('changing the home search state clears the selected city', async ({ page }) => {
+  await page.route('**/jobs?*', async (route) => {
+    await route.fulfill({ contentType: 'text/html', body: '<title>Search received</title>' });
+  });
+  await page.goto('/');
+  const search = page.getByRole('form', { name: 'Find work near you' });
+  await search.getByLabel('State', { exact: true }).click();
+  await page.getByRole('option', { name: 'Punjab', exact: true }).click();
+  await search.getByLabel('City', { exact: true }).click();
+  await page.getByRole('option', { name: 'Ludhiana', exact: true }).click();
+  await search.getByLabel('State', { exact: true }).click();
+  await page.getByRole('option', { name: 'Haryana', exact: true }).click();
+  await search.getByRole('button', { name: 'Search jobs' }).click();
+  await expect(page).toHaveTitle('Search received');
+
+  const params = new URL(page.url()).searchParams;
+  expect(params.get('stateName')).toBe('Haryana');
+  expect(params.get('cityName')).toBe('');
 });
 
 test('the shared footer follows content and reaches the viewport bottom', async ({ page }) => {
@@ -114,18 +153,24 @@ test('terms and privacy drafts show product-specific sections in all supported l
       terms: 'Job seekers and employers',
       privacy: 'Profile and contact visibility',
       draft: 'Draft policy',
+      termsDetail: 'Withdrawal is final',
+      privacyDetail: 'Seeker profile photos cannot currently be uploaded.',
     },
     {
       code: 'hi',
       terms: 'नौकरी खोजने वाले और नियोक्ता',
       privacy: 'प्रोफ़ाइल और संपर्क दृश्यता',
       draft: 'नीति का मसौदा',
+      termsDetail: 'वापसी अंतिम है',
+      privacyDetail: 'प्रोफ़ाइल फ़ोटो अभी अपलोड नहीं की जा सकती',
     },
     {
       code: 'pa',
       terms: 'ਨੌਕਰੀ ਲੱਭਣ ਵਾਲੇ ਅਤੇ ਰੁਜ਼ਗਾਰਦਾਤਾ',
       privacy: 'ਪ੍ਰੋਫਾਈਲ ਅਤੇ ਸੰਪਰਕ ਦੀ ਦਿੱਖ',
       draft: 'ਨੀਤੀ ਦਾ ਮਸੌਦਾ',
+      termsDetail: 'ਵਾਪਸੀ ਅੰਤਿਮ ਹੈ',
+      privacyDetail: 'ਪ੍ਰੋਫਾਈਲ ਫੋਟੋ ਇਸ ਵੇਲੇ ਅੱਪਲੋਡ ਨਹੀਂ ਕੀਤੀ ਜਾ ਸਕਦੀ',
     },
   ]) {
     await context.addCookies([
@@ -143,6 +188,10 @@ test('terms and privacy drafts show product-specific sections in all supported l
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       ).toBe(true);
     }
+    await page.goto('/terms');
+    await expect(page.getByText(locale.termsDetail, { exact: false })).toBeVisible();
+    await page.goto('/privacy');
+    await expect(page.getByText(locale.privacyDetail, { exact: false })).toBeVisible();
   }
 });
 

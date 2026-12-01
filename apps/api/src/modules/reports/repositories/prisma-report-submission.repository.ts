@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import type { CreateReport, ReportSubmissionResponse } from '@repo/contracts';
 import type { Prisma } from '@repo/db/generated';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
+import { publicJobEligibility } from '@/modules/employers/repositories/public-job-eligibility.js';
 import { ReportSubmissionRepository } from './report-submission.repository.js';
 
 @Injectable()
@@ -19,9 +20,7 @@ export class PrismaReportSubmissionRepository implements ReportSubmissionReposit
         const job = await tx.job.findFirst({
           where: {
             id: target.id,
-            status: 'PUBLISHED',
-            employer: { is: { verificationStatus: 'VERIFIED' } },
-            OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+            ...publicJobEligibility(new Date()),
           },
           select: { id: true, employer: { select: { userId: true } } },
         });

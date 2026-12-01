@@ -28,7 +28,7 @@ import {
   notificationsListResponseSchema,
   notificationReadResponseSchema,
   notificationsReadAllResponseSchema,
-  accountDeletionResponseSchema,
+  accountDeletionBlockersSchema,
   type EmployerProfileUpdate,
   type JobSeekerProfileUpdate,
   type JobSeekerSkillsQuery,
@@ -81,12 +81,8 @@ async function request<T extends z.ZodType>(
       ? response.status === 401
         ? 'Your session has expired. Sign in again.'
         : response.status === 403
-          ? 'You are not allowed to manage this deletion request.'
-          : response.status === 404
-            ? 'The deletion request could not be found.'
-            : response.status === 409
-              ? 'The deletion request has changed and cannot be updated.'
-              : 'Account deletion requests are temporarily unavailable. Please try again.'
+          ? 'You are not allowed to manage account deletion.'
+          : 'Account deletion is temporarily unavailable. Please try again.'
       : notifications
         ? response.status === 401
           ? 'Your session has expired. Sign in again.'
@@ -425,50 +421,11 @@ export const markAllNotificationsRead = () =>
     true,
   );
 
-export const getAccountDeletion = () =>
+export const getAccountDeletionBlockers = () =>
   request(
-    '/account-deletion',
-    accountDeletionResponseSchema,
+    '/account-deletion/blockers',
+    accountDeletionBlockersSchema,
     {},
-    false,
-    false,
-    false,
-    false,
-    false,
-    true,
-  );
-
-export const requestAccountDeletion = () =>
-  request(
-    '/account-deletion',
-    accountDeletionResponseSchema,
-    { method: 'POST' },
-    false,
-    false,
-    false,
-    false,
-    false,
-    true,
-  );
-
-export const confirmAccountDeletion = () =>
-  request(
-    '/account-deletion/confirm',
-    accountDeletionResponseSchema,
-    { method: 'POST' },
-    false,
-    false,
-    false,
-    false,
-    false,
-    true,
-  );
-
-export const cancelAccountDeletion = () =>
-  request(
-    '/account-deletion/cancel',
-    accountDeletionResponseSchema,
-    { method: 'POST' },
     false,
     false,
     false,

@@ -13,6 +13,7 @@ const environmentSchema = z.object({
   CLOUDINARY_API_KEY: z.string().trim().min(1).optional(),
   CLOUDINARY_API_SECRET: z.string().trim().min(1).optional(),
   CLOUDINARY_VERIFICATION_UPLOADS_ENABLED: z.enum(['true', 'false']).default('false'),
+  ADMIN_USER_SUSPENSION_ENABLED: z.enum(['true', 'false']).default('false'),
   NOTIFICATION_ALERT_WEBHOOK_URL: z.preprocess(
     (value) => (value === '' ? undefined : value),
     z

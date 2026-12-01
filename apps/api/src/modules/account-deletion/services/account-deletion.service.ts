@@ -1,23 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { AccountDeletionRepository } from '@/modules/account-deletion/repositories/account-deletion.repository.js';
 
 @Injectable()
 export class AccountDeletionService {
   constructor(private readonly accountDeletion: AccountDeletionRepository) {}
 
-  getLatest(userId: string) {
-    return this.accountDeletion.getLatest(userId);
+  getBlockers(userId: string) {
+    return this.accountDeletion.getBlockers(userId);
   }
 
-  request(userId: string) {
-    return this.accountDeletion.request(userId);
-  }
-
-  confirm(userId: string) {
-    return this.accountDeletion.confirm(userId);
-  }
-
-  cancel(userId: string) {
-    return this.accountDeletion.cancel(userId);
+  deleteAccount(): never {
+    throw new ServiceUnavailableException('Direct account deletion is not available yet');
   }
 }

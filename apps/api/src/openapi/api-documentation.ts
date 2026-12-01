@@ -41,7 +41,7 @@ const explicitSummaries: Record<string, string> = {
   'GET /notifications': 'List notifications',
   'POST /notifications/{id}/read': 'Mark notification read',
   'POST /notifications/read-all': 'Mark all notifications read',
-  'GET /account-deletion': 'Get account deletion request',
+  'GET /account-deletion/blockers': 'Get account deletion blockers',
   'POST /auth/register': 'Register an account',
   'POST /auth/verify-email': 'Verify an email address',
   'POST /auth/resend-verification': 'Resend email verification',
@@ -53,9 +53,7 @@ const explicitSummaries: Record<string, string> = {
   'PATCH /auth/preferences': 'Update account preferences',
   'POST /auth/forgot-password': 'Request a password reset',
   'POST /auth/reset-password': 'Reset a password',
-  'POST /account-deletion': 'Request account deletion',
-  'POST /account-deletion/confirm': 'Confirm account deletion',
-  'POST /account-deletion/cancel': 'Cancel account deletion',
+  'POST /account-deletion': 'Delete account',
   'POST /reports': 'Submit a report',
 };
 

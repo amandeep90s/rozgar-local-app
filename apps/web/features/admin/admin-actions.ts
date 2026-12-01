@@ -10,6 +10,8 @@ import {
   adminJobModerationQuerySchema,
   adminReportQuerySchema,
   adminReportUpdateSchema,
+  adminUserQuerySchema,
+  adminUserSuspensionDecisionSchema,
   type AdminAuditLogQuery,
   type AdminAuditLogListResponse,
   type AdminEmployerDocumentAccessResponse,
@@ -31,10 +33,15 @@ import {
   type AdminReportUpdate,
   type AdminReportUpdateResponse,
   type AdminDashboardResponse,
+  type AdminUserListResponse,
+  type AdminUserQuery,
+  type AdminUserSuspensionDecision,
+  type AdminUserSuspensionResponse,
 } from '@repo/contracts';
 import {
   AdminApiError,
   accessEmployerDocument,
+  changeAdminUserSuspension,
   getAdminDashboard,
   getAdminJob,
   getAdminReport,
@@ -42,6 +49,7 @@ import {
   listAdminAuditLogs,
   listAdminJobs,
   listAdminReports,
+  listAdminUsers,
   listEmployerVerifications,
   moderateAdminJob,
   reviewEmployerDocument,
@@ -147,6 +155,26 @@ export async function listAdminJobsAction(
 ): Promise<AdminActionResult<AdminJobListResponse>> {
   const query = adminJobModerationQuerySchema.safeParse(input);
   return query.success ? execute(() => listAdminJobs(query.data)) : invalid<AdminJobListResponse>();
+}
+
+export async function listAdminUsersAction(
+  input: AdminUserQuery,
+): Promise<AdminActionResult<AdminUserListResponse>> {
+  const query = adminUserQuerySchema.safeParse(input);
+  return query.success
+    ? execute(() => listAdminUsers(query.data))
+    : invalid<AdminUserListResponse>();
+}
+
+export async function changeAdminUserSuspensionAction(
+  id: string,
+  input: AdminUserSuspensionDecision,
+): Promise<AdminActionResult<AdminUserSuspensionResponse>> {
+  const parsedId = parseId(id);
+  const body = adminUserSuspensionDecisionSchema.safeParse(input);
+  return parsedId.success && body.success
+    ? execute(() => changeAdminUserSuspension(parsedId.data, body.data))
+    : invalid<AdminUserSuspensionResponse>();
 }
 
 export async function getAdminJobAction(

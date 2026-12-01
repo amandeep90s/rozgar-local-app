@@ -24,9 +24,9 @@ The web app communicates with the NestJS API; it must not import Prisma or
 connect directly to the database. Keep server-only configuration and API
 access out of Client Components.
 
-The home page previews the planned job seeker and employer journeys. Job
-search is disabled until job discovery is implemented; it does not display
-sample listings or submit search requests.
+The home page links to public job discovery. Its search form sends the keyword
+and selected state and city to the jobs page; additional filters are available
+there. The latest-jobs section displays public listings when available.
 
 TanStack Query is available to Client Components through the root query
 provider. It uses the library defaults; choose query keys, freshness, and

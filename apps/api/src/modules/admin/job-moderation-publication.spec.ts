@@ -7,6 +7,7 @@ describe('admin job approval publication gate', () => {
   it('does not publish an unverified employer’s legacy pending job', async () => {
     const tx = {
       $queryRaw: vi.fn(),
+      user: { findUnique: vi.fn().mockResolvedValue({ status: 'ACTIVE', deletedAt: null }) },
       job: {
         findUnique: vi.fn().mockResolvedValue({
           id: 'job-id',
@@ -41,6 +42,7 @@ describe('admin job approval publication gate', () => {
   it('hides a published job and only restores a verified, unexpired job', async () => {
     const tx = {
       $queryRaw: vi.fn(),
+      user: { findUnique: vi.fn().mockResolvedValue({ status: 'ACTIVE', deletedAt: null }) },
       job: {
         findUnique: vi.fn().mockResolvedValue({
           id: 'job-id',
@@ -83,6 +85,11 @@ describe('admin job approval publication gate', () => {
     await expect(
       repository.moderate('job-id', { decision: 'RESTORE', reason: 'Resolved' }, context),
     ).rejects.toBeInstanceOf(AdminStateConflictError);
+    tx.user.findUnique.mockResolvedValue({ status: 'SUSPENDED', deletedAt: null });
+    await expect(
+      repository.moderate('job-id', { decision: 'RESTORE', reason: 'Resolved' }, context),
+    ).rejects.toBeInstanceOf(AdminStateConflictError);
+    tx.user.findUnique.mockResolvedValue({ status: 'ACTIVE', deletedAt: null });
     tx.employerProfile.findUnique.mockResolvedValue({
       completedAt: new Date(),
       verificationStatus: 'VERIFIED',

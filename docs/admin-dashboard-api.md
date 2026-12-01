@@ -45,6 +45,12 @@ Status changes are audited; the reporter is notified when a report is resolved.
 
 - `GET /admin/audit-logs` supports filters for `actorId`, `action`, `entityType`, `entityId`, `from`, and `to`, in addition to pagination.
 
-These APIs do not add general user suspension or role-management operations. The PRD does not define their authorization policy or state transitions; define those before exposing user-management endpoints.
+## User suspension
+
+- `GET /admin/users` lists active and suspended seeker and employer accounts with pagination.
+- `PATCH /admin/users/:id/suspension` accepts `SUSPEND` or `REACTIVATE` with a required reason. Admin accounts cannot be targeted. Suspension revokes sessions and hides published jobs while preserving their moderation status; eligible jobs become visible again after reactivation.
+- New suspensions are disabled by default using `ADMIN_USER_SUSPENSION_ENABLED=false`; do not enable them until database concurrency, authorization, and end-to-end testing are complete. Reactivation remains available to avoid trapping suspended accounts.
+
+Admins cannot change user roles.
 
 Moderation reasons are currently bounded free text. The PRD calls for approved reason codes, evidence-retention rules, and escalation policies before launch; these API contracts should be updated once those policies are decided.

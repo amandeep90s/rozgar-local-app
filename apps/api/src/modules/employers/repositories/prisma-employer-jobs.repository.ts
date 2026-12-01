@@ -10,6 +10,7 @@ import type { Prisma } from '@repo/db/generated';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import {
   EmployerJobConflictError,
+  EmployerJobAccountInactiveError,
   EmployerJobInputError,
   EmployerJobNotFoundError,
   JobProfileIncompleteError,
@@ -218,6 +219,14 @@ export class PrismaEmployerJobsRepository implements EmployerJobsRepository {
     action: 'publish' | 'pause' | 'close' | 'fill',
   ): Promise<EmployerJobResponse> {
     return this.prisma.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "users" WHERE "id" = ${userId}::uuid FOR UPDATE`;
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: { status: true, deletedAt: true },
+      });
+      if (!user || user.status !== 'ACTIVE' || user.deletedAt) {
+        throw new EmployerJobAccountInactiveError();
+      }
       await tx.$queryRaw`SELECT "id" FROM "employer_profiles" WHERE "userId" = ${userId}::uuid FOR UPDATE`;
       const profile = await tx.employerProfile.findUnique({
         where: { userId },
@@ -240,7 +249,9 @@ export class PrismaEmployerJobsRepository implements EmployerJobsRepository {
           ? ['DRAFT', 'PAUSED', 'EXPIRED'].includes(current.status)
           : action === 'pause'
             ? current.status === 'PUBLISHED'
-            : ['PUBLISHED', 'PAUSED', 'EXPIRED'].includes(current.status);
+            : action === 'close'
+              ? ['PUBLISHED', 'PAUSED', 'PENDING_REVIEW', 'EXPIRED'].includes(current.status)
+              : ['PUBLISHED', 'PAUSED', 'EXPIRED'].includes(current.status);
       if (!allowed) {
         throw new EmployerJobConflictError();
       }

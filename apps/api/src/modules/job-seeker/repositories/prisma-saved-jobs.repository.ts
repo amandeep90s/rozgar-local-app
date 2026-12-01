@@ -16,7 +16,13 @@ const savedJobSelect = {
       stateName: true,
       status: true,
       expiresAt: true,
-      employer: { select: { businessName: true, verificationStatus: true } },
+      employer: {
+        select: {
+          businessName: true,
+          verificationStatus: true,
+          user: { select: { status: true, deletedAt: true } },
+        },
+      },
     },
   },
 } satisfies Prisma.SavedJobSelect;
@@ -87,6 +93,8 @@ export class PrismaSavedJobsRepository implements SavedJobsRepository {
         job:
           job.status === 'PUBLISHED' &&
           job.employer.verificationStatus === 'VERIFIED' &&
+          job.employer.user.status === 'ACTIVE' &&
+          !job.employer.user.deletedAt &&
           (!job.expiresAt || job.expiresAt > now)
             ? {
                 title: job.title,

@@ -12,8 +12,8 @@ fields to determine publication eligibility.
 | ------------------------- | ------------------------------------------------------ | ---------------------------------------------------- |
 | `id`                      | `String` (UUID, generated)                             | Primary employer-profile identifier.                 |
 | `userId`                  | `String` (UUID, unique)                                | Owning account; one employer profile per user.       |
-| `employerType`            | `EmployerType` (default `OTHER`)                       | Business or employer classification.                 |
-| `businessName`            | `String`                                               | Name displayed for the employer.                     |
+| `employerType`            | `EmployerType?`                                        | Business or employer classification.                 |
+| `businessName`            | `String?`                                              | Name displayed for the employer.                     |
 | `contactPersonName`       | `String?`                                              | Contact representative.                              |
 | `businessDescription`     | `String?`                                              | Employer profile description.                        |
 | `businessPhone`           | `String?` (max 20 chars)                               | Business contact phone.                              |
@@ -34,6 +34,9 @@ fields to determine publication eligibility.
 | `rejectionReason`         | `String?`                                              | Reason provided when verification is rejected.       |
 | `verificationNote`        | `String?`                                              | Review or follow-up note.                            |
 | `nextReviewAt`            | `DateTime?`                                            | Optional scheduled verification review time.         |
+| `showEmail`               | `Boolean` (default `false`)                            | Whether the employer allows email to be shown.       |
+| `showPhone`               | `Boolean` (default `false`)                            | Whether the employer allows phone to be shown.       |
+| `completedAt`             | `DateTime?`                                            | When the profile was completed.                      |
 | `createdAt`               | `DateTime` (default now)                               | Profile creation time.                               |
 | `updatedAt`               | `DateTime` (auto-updated)                              | Last profile update time.                            |
 

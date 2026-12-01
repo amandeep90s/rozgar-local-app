@@ -43,6 +43,6 @@ import { AuthController } from './auth.controller.js';
     { provide: SessionRepository, useClass: PrismaSessionRepository },
     { provide: PasswordRecoveryRepository, useClass: PrismaPasswordRecoveryRepository },
   ],
-  exports: [AuthService],
+  exports: [AuthService, PasswordProvider, GoogleIdentityProvider, TokenProvider],
 })
 export class AuthModule {}

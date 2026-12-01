@@ -7,7 +7,7 @@
 | Product          | RozgarLocal                                                                                     |
 | Version          | 2.0 revised baseline                                                                            |
 | Prepared         | 27 November 2026                                                                                |
-| Status updated   | 28 November 2026                                                                                |
+| Status updated   | 1 December 2026                                                                                 |
 | Market           | Punjab, India                                                                                   |
 | Languages        | Punjabi, Hindi, English                                                                         |
 | Status           | Product baseline for review; implementation and launch validation remain in progress            |
@@ -17,7 +17,7 @@
 
 RozgarLocal addresses a local hiring problem: job seekers often cannot find trustworthy nearby vacancies, while small employers rely on word of mouth and fragmented channels to reach suitable workers. The MVP must prove a complete, safe hiring loop in a defined Punjab pilot: an employer creates a business profile, passes verification, publishes a vacancy, a job seeker discovers and applies to it, and the employer can review and update the application while both sides receive clear status feedback.
 
-The repository contains authentication, role-specific profiles, employer verification evidence intake and reviewer download code, public job discovery, applications and employer review, saved jobs, report intake, and notification inbox/read-state code. Verification uploads are disabled by default until private storage is validated. These slices have not yet been validated as an end-to-end marketplace. A database model, screen, or API for one slice is not counted as a completed user journey.
+The repository contains authentication, role-specific profiles, employer verification evidence intake and reviewer download code, public job discovery, applications and employer review, saved jobs, report intake, notification inbox/read-state code, and admin user-suspension API/UI code. New user suspensions and verification uploads are disabled by default. Direct account deletion and seeker photo uploads are not implemented. These slices have not yet been validated as an end-to-end marketplace. A database model, screen, or API for one slice is not counted as a completed user journey.
 
 This revised PRD keeps the MVP deliberately focused. It retains the current single-role account behavior, email/password plus Google authentication, and the state/city profile location flow. It makes the architecture's alternative proposals explicit, identifies which are deferred, and prioritizes the missing transaction flows that directly solve the local hiring problem.
 
@@ -54,7 +54,7 @@ RozgarLocal will provide one accessible marketplace where people can find local 
 - Public job search and details, with keyword, category, location, employment type, salary where available, sorting, and pagination.
 - Save/unsave jobs; submit applications; prevent duplicates; withdraw when allowed; view application history.
 - Employer applicant list and permitted application status updates with history.
-- Admin verification review, job moderation, user reports, and audit records.
+- Admin verification review, job moderation, user reports, and audit records; controlled user suspension and reactivation when validated.
 - In-app application notifications and essential email events, with failures visible and retry behavior defined.
 - English, Hindi, and Punjabi UI; responsive internal workspaces; accessible loading, empty, error, validation, and success states.
 - Production readiness sufficient for a limited Punjab pilot: monitored deployment, database backup and restore procedure, security review, and tested critical journeys.
@@ -62,6 +62,7 @@ RozgarLocal will provide one accessible marketplace where people can find local 
 ### 3.2 Not part of the first MVP
 
 - Native iOS or Android applications.
+- PWA installability, service-worker caching, and PWA offline support.
 - Paid subscriptions, employer credits, paid placement, or payment processing.
 - Payroll, attendance, employee management, or a full HRMS.
 - Real-time chat, voice, or video calls.
@@ -87,7 +88,7 @@ Reviews business evidence, moderates jobs, handles submitted reports, applies au
 
 ### 4.4 Account policy
 
-- The MVP account has one stable identity and one fixed public role selected during registration. A user cannot change or add a role through the MVP UI or API.
+- The MVP account has one stable identity and one fixed public role selected during registration. Users cannot change or add a role, and admins cannot change user roles.
 - Role-specific profiles remain separate from account identity. Authorization and resource ownership are enforced by the API on every protected operation.
 - Google sign-in uses an existing account's role. Email matching alone must never link identities. Google linking to an existing account requires an authenticated, explicit linking flow and verified identity ownership.
 - A verified user must complete the minimum profile for the selected role before using role-specific marketplace actions. Incomplete users can resume onboarding and use the authentication/session actions needed to do so.
@@ -108,14 +109,14 @@ The architecture is a conceptual proposal, not proof of deployed or implemented 
 | Verification         | Evidence intake, admin review, and audited short-lived reviewer download code exist; provider and browser validation remain pending.                       | Recommends private object storage, signed access, separate verification workflow, and admin decision audit. | Preserve verification as a separate employer process. Require private evidence, authorized review, reasoned rejection, and resubmission before considering the flow complete. | Partial; validation pending            |
 | Job publication      | The intended policy is verified employers publish without prior job approval; admins may hide/remove content.                                              | Leaves publication policy open and suggests a policy decision.                                              | Use the already specified verified-employer gate and post-publication moderation. Admin may hide, remove, and restore only according to explicit transitions.                 | Decision recorded                      |
 | Backend architecture | Modular monolith with Next.js, NestJS, PostgreSQL, Prisma, shared contracts.                                                                               | Same recommendation, plus explicit integration boundaries and optional worker/object storage.               | Keep the modular monolith. Keep web-to-API access; web must not connect directly to PostgreSQL. Add a worker only when reliable async delivery requires one.                  | Aligned                                |
-| PWA                  | A launch goal, but no complete PWA implementation is present.                                                                                              | Recommends installability and safe static/read-only offline caching.                                        | Deferred for the approved web-only pilot; never queue applications offline or cache sensitive data.                                                                           | Decision recorded; PWA deferred        |
-| API versioning       | Current routes are not prefixed with `/api/v1`; target route proposal was clearly marked as a proposal.                                                    | Recommends a consistent versioned REST prefix and OpenAPI.                                                  | Publish REST routes only under `/api/v1` and document the API through Swagger/OpenAPI; no unversioned compatibility layer is required during development.                     | Decision recorded                      |
+| PWA                  | A previous launch goal, but no complete PWA implementation is present.                                                                                     | Recommends installability and safe static/read-only offline caching.                                        | PWA functionality is out of scope for this portal. Applications and profile changes require an online connection.                                                             | Decision recorded; PWA out of scope    |
+| API versioning       | API bootstrap applies `/api/v1` and registers Swagger; runtime validation remains pending.                                                                 | Recommends a consistent versioned REST prefix and OpenAPI.                                                  | Publish REST routes only under `/api/v1` and document the API through Swagger/OpenAPI; no unversioned compatibility layer is required during development.                     | Code present; validation pending       |
 | Notifications        | Authentication email, shared employer/seeker inbox/read-state API and UI, transactional outbox/retries, and terminal-failure webhook alerts exist in code. | Recommends in-app first, with email/SMS/push where justified.                                               | Configure and validate email/webhook delivery and localized stored notification content. SMS, push, and WhatsApp are future options.                                          | Partial; validation pending            |
 | Data and deployment  | Prisma schema and migrations exist; target database/seed validation and production operations remain pending.                                              | Adds private file storage, CI/CD, monitoring, backups, restore, and recovery expectations.                  | Treat schema models as design support only. Validate a clean database, seed, deployment pipeline, backups, monitoring, and restore before pilot.                              | Expanded launch gate                   |
 
 ## 6. Functional requirements
 
-Priority definitions: **P0** is required for the controlled MVP pilot; **P1** follows once the core loop is stable; **P2** is a future enhancement. Status labels describe repository evidence as of 28 November 2026: **Implemented in code**, **Partial**, **Pending**, or **Decision required**. “Implemented in code” does not mean production validated.
+Priority definitions: **P0** is required for the controlled MVP pilot; **P1** follows once the core loop is stable; **P2** is a future enhancement. Status labels describe repository evidence as of 1 December 2026: **Implemented in code**, **Partial**, **Pending**, or **Decision required**. “Implemented in code” does not mean production validated.
 
 ### 6.1 Authentication and account security
 
@@ -133,16 +134,16 @@ Priority definitions: **P0** is required for the controlled MVP pilot; **P1** fo
 
 ### 6.2 Job seeker profile
 
-| ID      | Requirement                                                                                      | Priority | Current status                                                                                                        |
-| ------- | ------------------------------------------------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------- |
-| SEEK-01 | A job seeker can save and resume an incomplete profile, then complete required fields.           | P0       | Implemented in code; end-to-end enforcement validation pending                                                        |
-| SEEK-02 | Minimum profile includes name, phone, state, city, and experience level including no experience. | P0       | Implemented in code                                                                                                   |
-| SEEK-03 | Profile supports experience summary, up to 50 skills, and contact visibility settings.           | P0       | Implemented in code; skill seed run still needs confirmation                                                          |
-| SEEK-04 | State and city selection use searchable controls; changing state clears the selected city.       | P0       | Implemented in code                                                                                                   |
-| SEEK-05 | Optional education, profile image, and detailed address can be added.                            | P1       | Education and detailed address implemented; image pending secure storage policy                                       |
-| SEEK-06 | A job seeker can browse jobs without registering; authentication is required to apply.           | P0       | API and UI code present; browser validation pending                                                                   |
-| SEEK-07 | A job seeker can view application history and status, and withdraw where allowed.                | P0       | APPLIED/REVIEWING withdrawal implemented with focused repository tests; test execution and browser validation pending |
-| SEEK-08 | A job seeker can save and remove saved jobs.                                                     | P0       | API, contracts, saved-jobs page, and job-detail controls implemented; API/browser validation pending                  |
+| ID      | Requirement                                                                                      | Priority | Current status                                                                                                                        |
+| ------- | ------------------------------------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| SEEK-01 | A job seeker can save and resume an incomplete profile, then complete required fields.           | P0       | Implemented in code; end-to-end enforcement validation pending                                                                        |
+| SEEK-02 | Minimum profile includes name, phone, state, city, and experience level including no experience. | P0       | Implemented in code                                                                                                                   |
+| SEEK-03 | Profile supports experience summary, up to 50 skills, and contact visibility settings.           | P0       | Implemented in code; skill seed run still needs confirmation                                                                          |
+| SEEK-04 | State and city selection use searchable controls; changing state clears the selected city.       | P0       | Implemented in code                                                                                                                   |
+| SEEK-05 | Optional education, profile image, and detailed address can be added.                            | P1       | Education and address implemented; photo request validation exists, but upload, display, replacement, and removal are not implemented |
+| SEEK-06 | A job seeker can browse jobs without registering; authentication is required to apply.           | P0       | API and UI code present; browser validation pending                                                                                   |
+| SEEK-07 | A job seeker can view application history and status, and withdraw where allowed.                | P0       | APPLIED/REVIEWING withdrawal implemented with focused repository tests; test execution and browser validation pending                 |
+| SEEK-08 | A job seeker can save and remove saved jobs.                                                     | P0       | API, contracts, saved-jobs page, and job-detail controls implemented; API/browser validation pending                                  |
 
 Contact privacy requirements:
 
@@ -150,6 +151,7 @@ Contact privacy requirements:
 - A seeker's contact details are never shown on a public profile or job listing.
 - When permitted, only an employer receiving that seeker's application may access the enabled contact fields.
 - Enforce audience rules in API responses and authorization checks.
+- Seeker photos are optional and will be publicly viewable when uploaded; use Cloudinary after the photo privacy, retention, deletion, and storage policies are approved and validated. Uploads are not currently implemented.
 
 ### 6.3 Employer profile and verification
 
@@ -226,7 +228,9 @@ The approved MVP policy permits seeker withdrawal only from `APPLIED` or `REVIEW
 - Authorized admins can list and review reports, change status, take an appropriate moderation action, and record a review note.
 - Every privileged review or status decision must produce an audit record with actor, target, action, time, and relevant metadata.
 - Report submission API and public job/employer form code now write to the admin report queue; integration and browser validation remain pending.
-- Define response targets, retention, escalation, and prohibited-content policy before pilot.
+- Admin user-suspension API/UI code lists active and suspended seekers and employers. Admins cannot suspend admin accounts. A reason is required, the action is audited, and suspension revokes sessions. An admin must reactivate the account; revoked sessions are not restored. Published employer jobs are excluded from public eligibility while the account is inactive; only jobs still eligible become visible after reactivation. Existing job moderation status is not changed.
+- New suspensions are disabled by default by `ADMIN_USER_SUSPENSION_ENABLED`; reactivation remains available. Validate authorization, races with in-flight operations, session revocation, job visibility/restoration, and browser behavior before enabling new suspensions. Report review does not itself suspend an account.
+- Apply the response targets and prohibited-content policy in Section 12.1; define retention and escalation procedures before pilot.
 
 ### 6.8 Notifications
 
@@ -241,15 +245,18 @@ The approved MVP policy permits seeker withdrawal only from `APPLIED` or `REVIEW
 
 ### 6.9 Account deletion
 
-- Account deletion uses **anonymization with a minimal tombstone**, not immediate hard deletion. This keeps necessary job, application, report, and audit history intact while removing the account holder's direct identifiers.
-- Track a request as `REQUESTED`, then `CONFIRMED`, `PROCESSING`, and one of `COMPLETED`, `CANCELLED`, or `FAILED`. On confirmation, set the account to `DELETION_PENDING`, block further sign-in, revoke all sessions, close the employer's published, paused, and pending-review jobs, or withdraw the seeker's applications where the current state allows it. Drafts do not block deletion.
-- Replace or clear direct identifiers in the account and role profiles, including name, original email, phone, avatar, address, and seeker profile details. Replace the unique email with a generated, non-routable placeholder so the original address can be used for a new account. Set account status to `DELETED`, record `deletedAt`, and remove password credentials, provider links, and unused authentication tokens.
-- Set `anonymizedAt` when identifier removal completes. Keep a minimal deletion-request record; its nullable user relation uses `SET NULL` so a later permitted user-row purge does not cascade-delete the request.
-- Keep only the anonymized account/profile rows and related records required to preserve application and status history, closed job records, reports, and auditability. Remove saved jobs, seeker skills/preferences, and uploaded verification files unless a documented retention reason or legal hold requires them. Retained records must not be visible in public search or user workspaces.
-- Define a retention schedule by data category and purpose before launch. At the end of each approved period, irreversibly anonymize or purge records that no longer have a documented purpose or legal retention basis. Apply the same lifecycle to backups; a restore must not reintroduce already-purged identifiers.
-- Record a deletion request as complete only after required job closures/application withdrawals, access revocation, identifier removal, and relevant audit events have succeeded. Make the operation failure-safe and retryable.
-- Request, confirmation, cancellation, status API, and portal UI code are present. This slice only records and audits intent; it does not change account access or delete data. Validate the request flow, then implement the processor only after retention and cancellation rules are approved.
-- **Decision recorded:** account deletion follows this anonymization-and-retention approach. **Still pending:** legal/privacy approval of exact retention periods, any required exceptions, and which application statuses are withdrawable.
+- Account deletion should remove the user's account, related data, and uploads rather than retain anonymized account history. This includes shared records: deleting an employer's jobs also removes their associated applications, and deleting a seeker's applications removes those records from the employer's view.
+- Before confirmation, employers must close their `PUBLISHED`, `PAUSED`, and `PENDING_REVIEW` jobs. Drafts do not block deletion. Seekers must withdraw `APPLIED` and `REVIEWING` applications; `SHORTLISTED` and `CONTACTED` applications block deletion until resolved through employer or support intervention. `HIRED` and `REJECTED` applications do not block deletion, but are included in related data to delete.
+- The intended user flow is direct deletion with one confirmation, not a separate user-visible request and cancellation step. After re-authentication, atomically recheck prerequisites, set the account to `DELETION_PENDING`, revoke all sessions, and process deletion in the background. The UI must explain blockers and how to resolve them. Internal processing records may still track progress, failures, retries, and audit history.
+- Delete account and role profiles, credentials, sessions, uploads, jobs, applications and their histories, saved jobs, related reports, notifications, and related audit data. Identify data in other users' records, free text, and outbox payloads as well as foreign-key relations; a simple user-row cascade is not sufficient.
+- Internal processing records may track work and failures while deletion is underway, but must not retain user-identifying information after completion. The user reports that the deletion policy has privacy approval and that no legal-hold retention is required; capture the written approval and verify applicable legal obligations before enabling destructive processing.
+- The former provisional retention periods do not authorize keeping deleted-account data. Apply deletion to backups; a restore must not reintroduce deleted data.
+- Product objective: deleted-account data should not remain in backups. Verify per-account deletion support for the database and Cloudinary; where unavailable, prevent restoration of affected data and expire affected backups. Inventory, restore safeguards, provider capabilities, and legal exceptions require validation and approval. Do not disable application-wide backups or claim immediate per-account backup purging.
+- Mark deletion complete only after required job closures/application withdrawals, access revocation, related-data and upload removal, and backup handling have succeeded. Make the operation failure-safe and retryable.
+- The previous request, status, and cancellation API/UI have been removed. The legacy request table is removed by a migration, which deletes any records it contains. The portal shows a disabled direct-delete button and informational blockers; the direct-deletion API returns unavailable until secure confirmation and processing are ready. No account access is changed and no user data is deleted by the new endpoint.
+- An authenticated blocker API and localized settings UI show counts and up to five examples of open jobs and blocking applications. Employers can close pending-review jobs through the job detail flow. These checks are informational only; atomic prerequisite enforcement is still required when secure confirmation is implemented.
+- Internal re-authentication groundwork verifies the current session, password or freshly authenticated linked Google identity and provides transaction-scoped session and credential revalidation. It is not exposed or connected to confirmation or a worker; no data is deleted. Before integration, bind Google state/nonce and recent authentication to the initiating session, add rate limiting, and call revalidation atomically with confirmation.
+- **Decision recorded:** users will confirm deletion directly once; after confirmation, access is revoked and cleanup runs in the background. There will be no separate user-visible request/cancel phase in the new flow. Users must resolve blocking jobs or applications before confirmation. Delete the user's related data and uploads, including shared records. **Still pending:** the direct UI/API, re-authentication integration, secure confirmation, prerequisite enforcement, processing and recovery, backup capability verification, and documentation of privacy approval.
 
 ## 7. UX, accessibility, and localization
 
@@ -266,13 +273,7 @@ The approved MVP policy permits seeker withdrawal only from `APPLIED` or `REVIEW
 
 ## 8. PWA and offline behavior
 
-PWA support is deferred for the approved web-only MVP pilot. If a later release makes PWA a requirement:
-
-- Add a manifest and validate installation on supported browsers.
-- Add a service worker only for appropriate app shell/static assets and safe public read-only content.
-- Do not cache sensitive profile, application, or verification data by default.
-- Show a clear offline indicator and retry path.
-- Never claim that an application or profile change was saved while offline. Do not queue applications for automatic replay in the MVP.
+PWA functionality is out of scope for this portal. Applications and profile changes require an online connection; do not claim they were saved while offline or queue applications for automatic replay.
 
 ## 9. Architecture and technical constraints
 
@@ -283,14 +284,14 @@ PWA support is deferred for the approved web-only MVP pilot. If a later release 
 - PostgreSQL as the system of record; Prisma for schema, migrations, and typed data access.
 - Shared contracts/validation packages for frontend and API boundaries.
 - Modular monolith for the initial release. Do not introduce microservices without a concrete scaling or team-ownership need.
-- Private object storage for verification evidence; Cloudinary remains intended but must be configured and security-validated.
+- Cloudinary for private verification evidence, subject to configuration and security validation.
 - Add asynchronous workers/queues when retries or processing should not block API responses.
 
 ### 9.2 API contract
 
 - The initial `/api/v1` route baseline is implemented without unversioned aliases. Runtime validation is pending.
 - Swagger UI and its JSON document are registered under `/api/v1/docs` and `/api/v1/docs-json`. Controller documentation uses shared Zod contracts for request bodies, query parameters, and success responses, with tags and bearer authentication on protected routes.
-- Add common error response descriptions and operation-level summaries, then validate the generated document in a dependency-ready environment.
+- Common error response descriptions and operation-level summaries are added centrally; validate the generated document in a dependency-ready environment.
 - Validate inputs at API boundaries, return consistent errors, paginate list endpoints, and enforce role plus resource ownership.
 - The browser must never connect directly to PostgreSQL or Prisma.
 
@@ -299,33 +300,33 @@ PWA support is deferred for the approved web-only MVP pilot. If a later release 
 - Separate development, staging, and production configuration; keep secrets out of source control.
 - CI should run formatting/lint, type checks, tests, and builds before deployment.
 - Use HTTPS, restricted database networking, protected private storage, application logs, error tracking, health checks, and uptime monitoring.
-- Configure automated database backups and verify restoration. Define recovery objectives with the product owner.
-- Set measurable page/API performance and availability targets after baseline testing; do not claim a service level before it is measured.
+- Configure automated database backups and verify restoration against the recovery objectives in Section 12.1 and the deletion safeguards in Section 6.9.
+- Set page/API performance targets after baseline testing and measure availability against the recovery objectives in Section 12.1; do not claim a service level before it is measured.
 
 ## 10. Current implementation status
 
-Status updated against repository code and the current working tree on 30 November 2026. This is a code review snapshot, not a production-readiness assertion. The recent application, saved-jobs, verification reviewer, notification outbox, and account-deletion request changes have not been built, type-checked, or tested in this environment.
+Status updated against repository code on 1 December 2026. This is a code review snapshot, not a production-readiness assertion. Dependencies are unavailable in this environment; the recent suspension and account-deletion changes have not had full tests, builds, or type-checks run here. Syntax and selected mocked checks do not replace database or browser validation.
 
-| Capability              | Current implementation                                                                                                                                                                                                      | Remaining work / qualification                                                                                                                                                                                 |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Engineering foundation  | Turborepo, Next.js web, NestJS API, shared contracts, Prisma schema/migrations, env validation, API health endpoint.                                                                                                        | Clean environment, CI/deployment pipeline, target DB migration/seed validation, monitoring, backups, production setup.                                                                                         |
-| Authentication          | Email/password register/login, email verification and resend flow, password recovery, refresh/logout, Google OAuth flow and provider linking code.                                                                          | Google credentials/environment, resend-verification throttling and delivery validation; end-to-end/security review.                                                                                            |
-| Role policy             | Registration and current account model support one fixed role.                                                                                                                                                              | Keep aligned across future APIs; multi-role architecture option is deferred.                                                                                                                                   |
-| Job seeker profile      | Draft save/completion, state/city comboboxes, paginated searchable skills, contact settings, optional education/address, workspace overview, loading/error UX.                                                              | Confirm master data seeded; profile-image storage awaits policy approval; verify completion gates and marketplace journeys.                                                                                    |
-| Employer profile        | Draft save/completion, contact settings, verification status/feedback, evidence confirmation, owner deletion, re-review rules, and upload/submission code.                                                                  | Uploads disabled by default; configure and validate private storage, deletion and resubmission; run end-to-end tests.                                                                                          |
-| Employer job management | Draft/create/edit and publish/pause/close/fill API/UI; verified-employer publication gate; category/skill lookup and form fields are implemented.                                                                           | Confirm persistence against target DB; validate lifecycle and category/skill selection in the browser.                                                                                                         |
-| Public discovery        | Public active-job listing, category, detail and filter API/UI code; employer contact visibility enforced by API; pagination retains all active filters.                                                                     | Validate details, error/retry states, privacy, accessibility and browser journeys.                                                                                                                             |
-| Applications            | Seeker apply/history/withdraw and employer applicant/status API/UI; confirmed withdrawal and forward-only status rules enforced with focused repository tests.                                                              | Execute API tests and browser journeys, including duplicate prevention and contact privacy.                                                                                                                    |
-| Saved jobs              | Authenticated save, list, saved-state and unsave API/contracts; seeker saved-jobs page and public job-detail save/remove control are implemented.                                                                           | Validate API and browser journeys, including saving from an incomplete profile and handling unavailable jobs.                                                                                                  |
-| Admin                   | Dashboard, employer verification review and audited reviewer download API/UI, job moderation, report review, audit log APIs and UI.                                                                                         | Report submission intake; validate reviewer access and provider security, admin authorization, and complete workflows in a target-like environment.                                                            |
-| Account deletion        | Schema and authenticated request/confirm/cancel API plus seeker/employer portal UI track the request lifecycle and audit changes.                                                                                           | Validate the flow; implement the deletion worker, status/session changes, anonymization, retained-history behavior, approved retention schedule, and backup purge.                                             |
-| API versioning/OpenAPI  | API bootstrap applies `/api/v1` as the only route prefix and publishes Swagger UI/JSON; operations receive summaries and common error response descriptions centrally.                                                      | Validate generated OpenAPI and versioned routes at runtime; shared contracts document inputs, query parameters, and success responses.                                                                         |
-| Categories and skills   | Expanded seed files and idempotent seed logic; skills lookup API/UI.                                                                                                                                                        | Prior seed command failed while deserializing a `void` advisory-lock result. Query was changed to return text, but successful seed against the intended DB is unconfirmed.                                     |
-| Notifications           | Authentication mail, localized supported-event copy for English/Hindi/Punjabi inbox and critical emails, independent delivery retries, HTTPS alerts on terminal delivery/poll failures, and shared inbox/read-state API/UI. | Configure and test `NOTIFICATION_ALERT_WEBHOOK_URL`; validate outbox processing, Resend delivery/retries, translation quality and fallback behavior, and inbox journeys. Stored source strings remain English. |
-| Localization and UI     | English, Hindi, Punjabi resources for discovery, application, saved-job, and verification document type/status controls; file selection has a visible label.                                                                | Audit remaining hardcoded notification text, language quality, accessibility, and mobile layouts.                                                                                                              |
-| PWA                     | No installable/offline completion confirmed.                                                                                                                                                                                | Manifest, service worker, safe caching, offline indicator, install validation.                                                                                                                                 |
-| Marketplace loop        | Public discovery, saved jobs, application and employer-review code is present.                                                                                                                                              | P0 launch blocker: validate the full loop in a deployment-like environment.                                                                                                                                    |
-| Launch readiness        | Automated tests exist in repository.                                                                                                                                                                                        | Execute critical API/E2E checks against configured services; security/privacy review, deployment, restore test, support/moderation readiness, Punjab pilot.                                                    |
+| Capability              | Current implementation                                                                                                                                                                                                                                       | Remaining work / qualification                                                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Engineering foundation  | Turborepo, Next.js web, NestJS API, shared contracts, Prisma schema/migrations, env validation, API health endpoint.                                                                                                                                         | Clean environment, CI/deployment pipeline, target DB migration/seed validation, monitoring, backups, production setup.                                                                                         |
+| Authentication          | Email/password register/login, email verification and resend flow, password recovery, refresh/logout, Google OAuth flow and provider linking code.                                                                                                           | Google credentials/environment, resend-verification throttling and delivery validation; end-to-end/security review.                                                                                            |
+| Role policy             | Registration and current account model support one fixed role. Admins cannot change user roles.                                                                                                                                                              | Keep aligned across future APIs; multi-role architecture option is deferred.                                                                                                                                   |
+| Job seeker profile      | Draft save/completion, state/city comboboxes, paginated searchable skills, contact settings, optional education/address, workspace overview, loading/error UX. Photo upload request validation and a disabled file control are present.                      | Implement photo upload, display, replacement and removal; configure Cloudinary and validate privacy and deletion behavior. Confirm seed and profile journeys.                                                  |
+| Employer profile        | Draft save/completion, contact settings, verification status/feedback, evidence confirmation, owner deletion, re-review rules, and upload/submission code.                                                                                                   | Uploads disabled by default; configure and validate private storage, deletion and resubmission; run end-to-end tests.                                                                                          |
+| Employer job management | Draft/create/edit and publish/pause/close/fill API/UI; verified-employer publication gate; category/skill lookup and form fields are implemented.                                                                                                            | Confirm persistence against target DB; validate lifecycle and category/skill selection in the browser.                                                                                                         |
+| Public discovery        | Public active-job listing, category, detail and filter API/UI code; employer contact visibility enforced by API; pagination retains all active filters.                                                                                                      | Validate details, error/retry states, privacy, accessibility and browser journeys.                                                                                                                             |
+| Applications            | Seeker apply/history/withdraw and employer applicant/status API/UI; confirmed withdrawal and forward-only status rules enforced with focused repository tests.                                                                                               | Execute API tests and browser journeys, including duplicate prevention and contact privacy.                                                                                                                    |
+| Saved jobs              | Authenticated save, list, saved-state and unsave API/contracts; seeker saved-jobs page and public job-detail save/remove control are implemented.                                                                                                            | Validate API and browser journeys, including saving from an incomplete profile and handling unavailable jobs.                                                                                                  |
+| Admin                   | Dashboard, verification review and audited reviewer download, job moderation, report review, audit logs, and user-suspension API/UI code. Report submission API/UI is also present. New suspensions are disabled by default; reactivation remains available. | Validate suspension authorization and concurrency, session revocation and job visibility, report intake, reviewer access, and provider security.                                                               |
+| Account deletion        | Blocker API/UI, a disabled direct-delete action, and internal re-authentication groundwork are present. The old request/status/cancellation API/UI and legacy request table were removed.                                                                    | Integrate secure re-authentication and confirmation, enforce blockers atomically, implement session revocation and deletion processing, and validate backup handling. No account data is currently deleted.    |
+| API versioning/OpenAPI  | API bootstrap applies `/api/v1` as the only route prefix and publishes Swagger UI/JSON; operations receive summaries and common error response descriptions centrally.                                                                                       | Validate generated OpenAPI and versioned routes at runtime; shared contracts document inputs, query parameters, and success responses.                                                                         |
+| Categories and skills   | Expanded seed files and idempotent seed logic; skills lookup API/UI.                                                                                                                                                                                         | Prior seed command failed while deserializing a `void` advisory-lock result. Query was changed to return text, but successful seed against the intended DB is unconfirmed.                                     |
+| Notifications           | Authentication mail, localized supported-event copy for English/Hindi/Punjabi inbox and critical emails, independent delivery retries, HTTPS alerts on terminal delivery/poll failures, and shared inbox/read-state API/UI.                                  | Configure and test `NOTIFICATION_ALERT_WEBHOOK_URL`; validate outbox processing, Resend delivery/retries, translation quality and fallback behavior, and inbox journeys. Stored source strings remain English. |
+| Localization and UI     | English, Hindi, Punjabi resources for discovery, application, saved-job, and verification document type/status controls; file selection has a visible label.                                                                                                 | Audit remaining hardcoded notification text, language quality, accessibility, and mobile layouts.                                                                                                              |
+| PWA                     | PWA functionality is out of scope for this portal.                                                                                                                                                                                                           | No PWA implementation or launch validation is required.                                                                                                                                                        |
+| Marketplace loop        | Public discovery, saved jobs, application and employer-review code is present.                                                                                                                                                                               | P0 launch blocker: validate the full loop in a deployment-like environment.                                                                                                                                    |
+| Launch readiness        | Automated tests exist in repository.                                                                                                                                                                                                                         | Execute critical API/E2E checks against configured services; security/privacy review, deployment, restore test, support/moderation readiness, Punjab pilot.                                                    |
 
 Prisma models for jobs, applications, saved jobs, notifications, reports, and other entities do not prove that their user-facing journeys are available. Similarly, an admin review screen does not prove that users can submit the item being reviewed.
 
@@ -347,59 +348,19 @@ Prisma models for jobs, applications, saved jobs, notifications, reports, and ot
 
 ### 10.2 Remaining MVP priorities
 
-- **Core marketplace:** validate job category/skill selection and close/fill/expiry lifecycle in the browser, preserve search filters across pages, and validate saved jobs and discovery through employer review.
-- **Safety and communication:** validate report submission/admin review, notification outbox retries, and inbox/read state; add operational alerting; confirm moderation, application-transition, and withdrawal policies.
-- **Account and operations:** validate account-deletion request/confirm/cancel, then implement its processor and retention/backup lifecycle after policy approval; validate migrations and master-data seeding, authentication, deployment, monitoring, backup restoration, accessibility, localization, and security before pilot.
-- **PWA:** implement and validate installability and safe offline behavior if the product owner retains it as a launch requirement.
+- **Core marketplace:** validate job category/skill selection, close/fill/expiry, search filter preservation, saved jobs, and discovery through employer review in the browser.
+- **Safety and communication:** validate report submission/admin review, notification outbox retries, inbox/read state, and configured operational alerts. Validate suspension concurrency, authorization, session revocation, and job visibility before enabling new suspensions.
+- **Account and operations:** validate the disabled direct-deletion action, then implement secure confirmation and its processor and backup lifecycle; document privacy approval and validate migrations, master-data seeding, authentication, deployment, monitoring, backup restoration, accessibility, localization, and security before pilot.
+- **Optional seeker photos:** implement upload, display, replacement, and removal; configure Cloudinary and validate the privacy and deletion lifecycle before enabling uploads.
 
-## 11. Change record from the previous PRD
+## 11. Implementation summary
 
-### 11.1 Newly added
-
-- A direct problem statement centered on the fragmented local hiring loop.
-- A measurable product outcome: complete a trustworthy discovery, application, and employer-review loop in a Punjab pilot.
-- A reconciliation table showing conflicts between the PRD, architecture proposal, and repository behavior.
-- A consistent status vocabulary separating code presence from end-to-end and production validation.
-- Explicit recognition that report review is not report intake and that data models are not user journeys.
-- Operational launch gates for seed/migration validation, private evidence, monitoring, backup restoration, and a controlled pilot.
-- An account-deletion policy that preserves only anonymized history under an approved retention schedule.
-- A dependency-based implementation order prioritizing marketplace transactions over advanced capabilities.
-
-### 11.2 Updated
-
-- The product overview now leads with local discovery and hiring friction rather than describing a broad feature set first.
-- Location scope now distinguishes current state/city profile selection from future district, PIN, and proximity search.
-- The architecture's multi-role account proposal is reconciled with the current single-role implementation. Single role remains the MVP; multi-role is deferred pending explicit approval and migration design.
-- Authentication alternatives are narrowed to the implemented MVP decision: email/password and Google. Phone OTP is no longer implied as launch scope.
-- Withdrawal is final for a given job: the seeker cannot reapply after withdrawing. The existing one-record-per-job/seeker schema rule remains the MVP behavior.
-- Account deletion anonymizes the account and retains only necessary history under a purpose-based schedule; immediate hard deletion is not the product behavior.
-- In-platform applications are the primary MVP application method so the product can preserve status and history.
-- Verified-employer publication and post-publication job moderation are stated as selected behavior rather than open architecture questions.
-- PWA, versioned API, object storage, and notification channels are described as planned or pending wherever implementation is not confirmed.
-
-### 11.3 Removed or superseded from MVP scope
-
-- Phone OTP as a presumed MVP dependency; it is deferred until provider, delivery, cost, and recovery decisions are made.
-- District/PIN/coordinate/radius search as a claim about the current profile or search implementation; state/city remains the current profile minimum, and expanded location search is staged.
-- Any implication that the architecture's illustrative `/api/v1` endpoints are live routes.
-- Any implication that admin report review means users can submit reports.
-- Any implication that a schema model, seeded-data file, UI screen, or API slice alone makes a full feature complete.
-- Fully offline application submission; applications remain online-only in the MVP.
-
-No implemented feature was deleted from the repository by this PRD. “Removed” above means removed from the MVP requirement or corrected as an unsupported completion claim.
-
-### 11.4 Completed in code as of this review
-
-- Authentication and account recovery foundations for email/password, email verification, Google OAuth, sessions, and provider linking.
-- Job seeker and employer profile draft/completion flows and contact visibility controls.
-- State/city searchable selectors and skill search/pagination UI.
-- Employer job draft management and publish/pause UI/API code with verification gating.
-- Admin dashboard and review surfaces for verification, jobs, reports, and audit records.
-- Responsive workspaces, collapsible icon sidebars, shared form controls, success toasts, and translated interfaces.
-- Employer evidence upload/submission, policy confirmation, owner deletion, authenticated-upload and audited reviewer-download API/UI code; public discovery and application/review API and UI code.
-- Saved-jobs API and contracts only; the user-facing saved-jobs journey is not yet implemented.
-
-Completion is limited to the code slices listed. Target database validation, external provider configuration, and end-to-end journeys remain pending where stated in Section 10.
+- Authentication, single-role profiles, public job discovery, saved jobs, applications, employer review, reports, notifications, and admin review have API/UI code. Their end-to-end journeys still need validation.
+- The API applies `/api/v1` and registers Swagger; runtime contract validation remains pending.
+- Admin suspension and reactivation code exists. New suspensions are disabled by default until the safeguards and complete flow are validated.
+- Account deletion remains disabled: blocker checks and internal re-authentication are groundwork, not a deletion processor.
+- Seeker photo upload, display, replacement, and removal are not implemented. Employer evidence uploads remain disabled pending provider and privacy validation.
+- PWA, multi-role accounts, phone OTP, and offline application submission are outside the current MVP scope.
 
 ## 12. Pending decisions and risks
 
@@ -411,28 +372,29 @@ Completion is limited to the code slices listed. Target database validation, ext
 | Location source                          | Search quality depends on complete canonical data.                                           | Seed and validate Punjab state/city coverage now; district/PIN expansion remains out of the pilot scope.                                                                  |
 | Master data                              | Skills UI depends on populated rows.                                                         | Apply migrations and successfully run the idempotent category/skill seed against a clean target-like database.                                                            |
 | Provider and credential operations       | Resend delivery and Google OAuth require environment-specific setup.                         | Configure and validate provider credentials, callbacks, failure recovery, retries, monitoring, and operational alerts before pilot.                                       |
+| Cloudinary and AWS backups               | AWS is planned but not in use, and the Cloudinary account has not yet been created.          | Verify storage deletion, backup capabilities, expiry and restore safeguards before enabling real uploads or account deletion.                                             |
 
 ### 12.1 Confirmed implementation decisions
 
 The following decisions are approved implementation baselines for the controlled MVP pilot:
 
-| Area                     | Approved solution                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Application withdrawal   | A seeker may withdraw from `APPLIED` or `REVIEWING`. Withdrawal from `SHORTLISTED`, `CONTACTED`, `REJECTED`, or `HIRED` requires an employer/support intervention and is not a seeker self-service action. `WITHDRAWN` is terminal and the seeker cannot reapply to the same job.                                                                                                               |
-| Application transitions  | Use a forward-only employer matrix: `APPLIED -> REVIEWING -> SHORTLISTED -> CONTACTED -> HIRED`, with `APPLIED`, `REVIEWING`, `SHORTLISTED`, and `CONTACTED` permitted to transition to `REJECTED`. No transition may leave `REJECTED` or `HIRED`.                                                                                                                                              |
-| Moderation               | Admins may hide, remove, and restore jobs or supported user targets. Each action requires a reason and audit record. Restore returns the target to its prior eligible state. Reports support jobs and users; appeals and automated multi-strike enforcement are deferred unless pilot evidence requires them.                                                                                   |
-| Retention                | Pending Indian privacy-counsel approval, verification evidence is retained for 90 days after final review with approved legal holds; application/status history and report/audit history are retained for 7 years; backup deletion replay protection expires within 30 days and must not restore purged identifiers. These periods are provisional implementation parameters, not legal advice. |
-| API versioning           | Publish REST routes only under `/api/v1`; no unversioned compatibility layer is required during development. Document the contract through Swagger/OpenAPI.                                                                                                                                                                                                                                     |
-| Pilot location           | The MVP search scope is canonical state/city data for Punjab. District, PIN-code, coordinate, radius, and distance filtering are not pilot dependencies.                                                                                                                                                                                                                                        |
-| Categories and skills    | Category and skill catalogs use idempotent, versioned seed/migration data. A clean target-like database must complete the seed successfully before launch.                                                                                                                                                                                                                                      |
-| Saved jobs               | Saving a job is available to incomplete profiles. Profile completion is required only for application submission.                                                                                                                                                                                                                                                                               |
-| PWA                      | The approved initial pilot is web-only. Installability, service-worker offline behavior, and PWA launch claims are deferred.                                                                                                                                                                                                                                                                    |
-| Google identity          | Google sign-in is supported. Linking requires an authenticated session and explicit confirmation. The account role remains fixed, and an already-linked Google identity returns a collision error rather than taking over another account.                                                                                                                                                      |
-| Email delivery           | Use Resend as the managed transactional email provider, with delivery state, bounded transient retries, monitoring, and alerts. A failed email delivery must not change or roll back a successful application or account mutation.                                                                                                                                                              |
-| Moderation operations    | The policy prohibits fraud, harassment, illegal work, discriminatory terms, and unsafe jobs. First review is targeted within 1 business day and resolution within 3 business days. Every hide, remove, and restore action requires a reason and audit record.                                                                                                                                   |
-| Pilot supply             | Start with 5–10 verified employers, 15 active roles, and 50 invited seekers; expand only after the core journeys and support operations are stable.                                                                                                                                                                                                                                             |
-| Recovery objectives      | Pilot targets are 99.5% availability, a 24-hour recovery point objective, and a 4-hour recovery time objective. A restore test is required before launch.                                                                                                                                                                                                                                       |
-| Pilot success thresholds | Registration-to-completed-profile ≥70%; search-to-application ≥5%; median application review ≤48 hours; ≥80% of applications receive a status update; median report/moderation resolution ≤3 business days; critical API error rate <1%; and ≥95% success for core journeys.                                                                                                                    |
+| Area                     | Approved solution                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Application withdrawal   | A seeker may withdraw from `APPLIED` or `REVIEWING`. Withdrawal from `SHORTLISTED`, `CONTACTED`, `REJECTED`, or `HIRED` requires an employer/support intervention and is not a seeker self-service action. `WITHDRAWN` is terminal and the seeker cannot reapply to the same job.                                                                                                                                                                                                                                         |
+| Application transitions  | Use a forward-only employer matrix: `APPLIED -> REVIEWING -> SHORTLISTED -> CONTACTED -> HIRED`, with `APPLIED`, `REVIEWING`, `SHORTLISTED`, and `CONTACTED` permitted to transition to `REJECTED`. No transition may leave `REJECTED` or `HIRED`.                                                                                                                                                                                                                                                                        |
+| Moderation               | Admins may hide, remove, and restore eligible jobs. They may suspend seekers and employers until admin reactivation; administrators cannot be suspended through this flow. Reasons and audit records are required. Suspension revokes sessions and hides published employer jobs while preserving job moderation state; eligible jobs become visible after reactivation. New suspensions remain disabled pending validation. Reports support jobs and users; appeals and automated multi-strike enforcement are deferred. |
+| Retention                | Account deletion removes the user's related data, uploads, and shared records; the user reports privacy approval and no legal-hold retention. Written approval and applicable legal obligations must be verified. Retention for active accounts and provider backup capabilities remain to be established.                                                                                                                                                                                                                |
+| API versioning           | Publish REST routes only under `/api/v1`; no unversioned compatibility layer is required during development. Document the contract through Swagger/OpenAPI.                                                                                                                                                                                                                                                                                                                                                               |
+| Pilot location           | The MVP search scope is canonical state/city data for Punjab. District, PIN-code, coordinate, radius, and distance filtering are not pilot dependencies.                                                                                                                                                                                                                                                                                                                                                                  |
+| Categories and skills    | Category and skill catalogs use idempotent, versioned seed/migration data. A clean target-like database must complete the seed successfully before launch.                                                                                                                                                                                                                                                                                                                                                                |
+| Saved jobs               | Saving a job is available to incomplete profiles. Profile completion is required only for application submission.                                                                                                                                                                                                                                                                                                                                                                                                         |
+| PWA                      | PWA functionality, including installability and service-worker offline support, is out of scope for this portal.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Google identity          | Google sign-in is supported. Linking requires an authenticated session and explicit confirmation. The account role remains fixed, and an already-linked Google identity returns a collision error rather than taking over another account.                                                                                                                                                                                                                                                                                |
+| Email delivery           | Use Resend as the managed transactional email provider, with delivery state, bounded transient retries, monitoring, and alerts. A failed email delivery must not change or roll back a successful application or account mutation.                                                                                                                                                                                                                                                                                        |
+| Moderation operations    | The policy prohibits fraud, harassment, illegal work, discriminatory terms, and unsafe jobs. First review is targeted within 1 business day and resolution within 3 business days. Every hide, remove, and restore action requires a reason and audit record.                                                                                                                                                                                                                                                             |
+| Pilot supply             | Start with 5–10 verified employers, 15 active roles, and 50 invited seekers; expand only after the core journeys and support operations are stable.                                                                                                                                                                                                                                                                                                                                                                       |
+| Recovery objectives      | Pilot targets are 99.5% availability, a 24-hour recovery point objective, and a 4-hour recovery time objective. A restore test is required before launch.                                                                                                                                                                                                                                                                                                                                                                 |
+| Pilot success thresholds | Registration-to-completed-profile ≥70%; search-to-application ≥5%; median application review ≤48 hours; ≥80% of applications receive a status update; median report/moderation resolution ≤3 business days; critical API error rate <1%; and ≥95% success for core journeys.                                                                                                                                                                                                                                              |
 
 ## 13. Implementation roadmap
 
@@ -442,9 +404,9 @@ The sequence below prioritizes the actual product problem. Complete each stage a
 
 - Confirm migration status and schema alignment against the intended development database.
 - Run category/skill master-data seed successfully and record the environment used.
-- Keep destructive account-deletion processing and real evidence uploads deferred until written privacy-counsel approval of the provisional evidence/account retention schedule in Section 12.1 is obtained. Use synthetic Cloudinary evidence for staged testing. Aadhaar evidence is excluded from the MVP.
-- Implement the `/api/v1` route baseline and publish the Swagger/OpenAPI contract before external clients depend on it.
-- Implement the confirmed application transitions, withdrawal policy, moderation transitions, and saved-job profile policy in server-side code and tests.
+- Keep destructive account-deletion processing and real evidence uploads disabled until written privacy approval, provider and backup safeguards, and end-to-end testing are complete. Use synthetic Cloudinary evidence for staged testing. Aadhaar evidence is excluded from the MVP.
+- Validate the implemented `/api/v1` route baseline and Swagger/OpenAPI contract before external clients depend on it.
+- Run the existing tests and validate the implemented application transitions, withdrawal policy, job moderation transitions, and saved-job profile policy.
 - Configure the named pilot operations, support, and technical on-call roles.
 
 ### Stage 1: Finish employer verification intake
@@ -455,13 +417,13 @@ The sequence below prioritizes the actual product problem. Complete each stage a
 
 ### Stage 2: Build public job discovery
 
-- Category/skill lookup and employer form fields are implemented; validate them and complete the remaining job lifecycle operations.
-- Public active-job listing, detail and filter API/UI code is present; preserve filters when paging and complete error/retry states.
+- Category/skill lookup, employer form fields, and job lifecycle code are implemented; validate them.
+- Public active-job listing, detail and filter API/UI code is present, including filter-preserving pagination; validate error/retry states and browser behavior.
 - Validate eligibility filtering, visitor browsing and employer-owned job management.
 
 ### Stage 3: Build applications and saved jobs
 
-- Application, history, withdrawal and employer review code is present; implement and test the confirmed transition and withdrawal rules.
+- Application, history, withdrawal and employer review code is present; test the implemented transition and withdrawal rules.
 - Saved-job save/list/state/unsave API and contracts, the seeker saved-jobs page, and the public job-detail save/remove control are present; validate the profile-completion exception and browser journey.
 - Run focused API tests and add/run end-to-end tests for the core hiring loop and contact privacy.
 
@@ -470,14 +432,15 @@ The sequence below prioritizes the actual product problem. Complete each stage a
 - Validate user report submission and its integration with admin review.
 - Application notification outbox, in-app and critical-email retry workers, and inbox/read-state code are present; validate delivery and configure the terminal-failure webhook alerts.
 - Exercise alert delivery and cooldown behavior against the pilot monitoring receiver.
+- Validate suspension and reactivation, including in-flight operations, session revocation, employer job visibility, and preservation of separately moderated job states. Keep new suspensions disabled until validation is complete.
 
 ### Stage 5: Prepare and run the Punjab pilot
 
 - Validate authentication, authorization, privacy, moderation, and deletion behavior.
+- Implement and validate direct account deletion and its data, upload, retry, and backup safeguards before enabling it. Implement optional seeker photo handling when its privacy and provider prerequisites are ready.
 - Complete migration/seed checks, CI, security review, backup restoration, monitoring, and deployment rollback procedures.
 - Complete accessibility, language quality, and mobile usability reviews.
 - Recruit pilot employers/listings and a small seeker cohort, measure outcomes, and resolve issues before wider promotion.
-- Complete PWA installability/offline behavior before claiming the PWA launch requirement is met.
 
 ## 14. Success measures
 
@@ -513,15 +476,16 @@ The controlled MVP pilot may begin only when all P0 journeys below work end to e
 - [ ] Job seekers can search public active jobs and see accurate employer, location, salary, and requirements information.
 - [ ] Application transitions and ownership are enforced in the API, with complete history and relevant notifications.
 - [ ] Reports can be submitted by users and reviewed by admins; privileged actions are audited.
+- [ ] If user suspension is enabled, authorized admins can suspend and reactivate eligible accounts; sessions, concurrent operations, and employer job visibility behave as specified.
 - [ ] Contact visibility defaults to private and follows the audience rules in Section 6.2.
-- [ ] Account deletion revokes access, anonymizes direct identifiers, preserves only approved history, and follows the approved retention and backup-expiry schedule.
+- [ ] Account deletion revokes access, removes related data and uploads including shared records, and prevents deleted data from returning via backups.
 - [ ] English, Hindi, and Punjabi are usable on supported phone and desktop layouts, with translation and accessibility review completed.
 - [ ] Database migrations and master-data seeding succeed on a clean target-like database.
 - [ ] Critical API and browser tests pass; no known critical/high security defects remain.
 - [ ] Production secrets, monitoring, backups, and restore/rollback procedures are verified.
 - [ ] Support and moderation owners are ready, and a limited Punjab pilot cohort is identified.
 
-The PWA install/offline requirement must be completed before describing the launch as a PWA release. It need not delay an explicitly approved web-only pilot if the product owner revises that launch commitment.
+PWA functionality is not a launch requirement for this portal.
 
 ## 16. Future enhancements
 
@@ -529,8 +493,7 @@ Consider these after the core marketplace loop is stable and pilot data supports
 
 - Multi-role accounts with role switching. Requires account, onboarding, authorization, and migration design; not just a UI toggle.
 - District/locality/PIN normalization, radius search, distance sort, saved searches, and job alerts.
-- PWA push notifications and safe offline access to public read-only content.
-- Optional resumes, profile images, and richer seeker profiles with secure storage.
+- Optional resumes and richer seeker profiles with secure storage.
 - Multiple employer staff accounts and hiring analytics.
 - Promoted listings or subscriptions after validating trust, supply, and willingness to pay. Core discovery should remain useful and fair.
 - Search ranking, recommendations, typo tolerance, and fraud detection only when evidence justifies the complexity.
@@ -540,5 +503,5 @@ Consider these after the core marketplace loop is stable and pilot data supports
 
 - The high-level architecture is an initial conceptual proposal dated 27 November 2026 and marked for review and requirements validation. Its technology and workflow tables are inputs to this PRD, not proof of current implementation.
 - This revised PRD is the product baseline. The previous PRD remains available in Git history as a historical reference.
-- Repository implementation status was updated on 28 November 2026. Code presence does not establish successful deployment, database execution, or end-to-end product readiness.
+- Repository implementation status was updated on 1 December 2026. Code presence does not establish successful deployment, database execution, or end-to-end product readiness.
 - Do not treat illustrative routes, proposed metrics, future enhancements, or architecture diagrams as approved production behavior unless this PRD or a later decision record confirms them.

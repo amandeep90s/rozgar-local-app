@@ -107,6 +107,7 @@ export function EmployerJobDetail({
   const canPublish = ['DRAFT', 'PAUSED', 'EXPIRED'].includes(job.status);
   const canPause = job.status === 'PUBLISHED';
   const canCloseOrFill = ['PUBLISHED', 'PAUSED', 'EXPIRED'].includes(job.status);
+  const canClose = canCloseOrFill || job.status === 'PENDING_REVIEW';
   return (
     <div className="w-full space-y-6 sm:space-y-8">
       <section className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-[#153d2c] via-[#145b3a] to-[#16764b] px-5 py-6 text-white shadow-sm sm:px-8 sm:py-8">
@@ -137,7 +138,7 @@ export function EmployerJobDetail({
               </div>
             </div>
           </div>
-          {(canPublish || canPause || canCloseOrFill) && (
+          {(canPublish || canPause || canClose) && (
             <div className="flex flex-wrap gap-2 sm:justify-end">
               {(canPublish || canPause) && (
                 <Button
@@ -150,7 +151,7 @@ export function EmployerJobDetail({
                   {t(canPublish ? 'publish' : 'pause')}
                 </Button>
               )}
-              {canCloseOrFill && (
+              {canClose && (
                 <>
                   <Button
                     type="button"
@@ -160,14 +161,16 @@ export function EmployerJobDetail({
                   >
                     {t('close')}
                   </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={mutation.isPending || dirty}
-                    onClick={() => setConfirmAction('fill')}
-                  >
-                    {t('markFilled')}
-                  </Button>
+                  {canCloseOrFill && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={mutation.isPending || dirty}
+                      onClick={() => setConfirmAction('fill')}
+                    >
+                      {t('markFilled')}
+                    </Button>
+                  )}
                 </>
               )}
             </div>
@@ -184,7 +187,7 @@ export function EmployerJobDetail({
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t('back')}
       </Link>
-      {dirty && (canPublish || canPause || canCloseOrFill) && (
+      {dirty && (canPublish || canPause || canClose) && (
         <p
           role="status"
           className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"

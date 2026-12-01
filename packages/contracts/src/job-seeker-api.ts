@@ -11,6 +11,23 @@ const experienceLevelSchema = z.enum([
   "TEN_PLUS_YEARS",
 ]);
 
+export const jobSeekerPhotoUploadSchema = z.strictObject({
+  mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+  base64Data: z
+    .string()
+    .trim()
+    .min(1)
+    .max(6_990_508)
+    .refine((value) => {
+      if (value.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(value)) {
+        return false;
+      }
+      const padding = value.endsWith("==") ? 2 : value.endsWith("=") ? 1 : 0;
+      return (value.length / 4) * 3 - padding <= 5 * 1024 * 1024;
+    }, "Photo must be valid Base64 and no larger than 5 MiB"),
+});
+export type JobSeekerPhotoUpload = z.infer<typeof jobSeekerPhotoUploadSchema>;
+
 export const jobSeekerSkillsQuerySchema = z.strictObject({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
