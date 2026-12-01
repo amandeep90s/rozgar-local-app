@@ -86,7 +86,12 @@ describe('PrismaReportSubmissionRepository', () => {
         where: expect.objectContaining({
           id: jobId,
           status: 'PUBLISHED',
-          employer: { is: { verificationStatus: 'VERIFIED' } },
+          employer: {
+            is: {
+              verificationStatus: 'VERIFIED',
+              user: { is: { status: 'ACTIVE', deletedAt: null } },
+            },
+          },
           OR: [{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }],
         }),
       }),

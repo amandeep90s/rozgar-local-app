@@ -15,6 +15,37 @@ const pageInfoSchema = z.strictObject({
 const paginatedResponseSchema = <T extends z.ZodType>(item: T) =>
   z.strictObject({ items: z.array(item), pageInfo: pageInfoSchema });
 
+export const adminUserSuspensionDecisionSchema = z.strictObject({
+  decision: z.enum(["SUSPEND", "REACTIVATE"]),
+  reason: z.string().trim().min(1).max(2000),
+});
+export type AdminUserSuspensionDecision = z.infer<
+  typeof adminUserSuspensionDecisionSchema
+>;
+
+export const adminUserQuerySchema = pageQuerySchema.extend({
+  status: z.enum(["ACTIVE", "SUSPENDED"]).optional(),
+});
+export const adminUserListResponseSchema = paginatedResponseSchema(
+  z.strictObject({
+    id: z.uuid(),
+    name: z.string().nullable(),
+    email: z.string().email(),
+    primaryRole: z.enum(["JOB_SEEKER", "EMPLOYER"]),
+    status: z.enum(["ACTIVE", "SUSPENDED"]),
+    createdAt: z.iso.datetime(),
+  }),
+).extend({ suspensionEnabled: z.boolean() });
+export const adminUserSuspensionResponseSchema = z.strictObject({
+  id: z.uuid(),
+  status: z.enum(["ACTIVE", "SUSPENDED"]),
+});
+export type AdminUserQuery = z.infer<typeof adminUserQuerySchema>;
+export type AdminUserListResponse = z.infer<typeof adminUserListResponseSchema>;
+export type AdminUserSuspensionResponse = z.infer<
+  typeof adminUserSuspensionResponseSchema
+>;
+
 export const employerVerificationStatusSchema = z.enum([
   "NOT_SUBMITTED",
   "PENDING",

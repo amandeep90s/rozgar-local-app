@@ -7,7 +7,6 @@ The Prisma schema is the source of truth; review it before changing a table.
 | Prisma model               | Database table                 | Documentation                                               |
 | -------------------------- | ------------------------------ | ----------------------------------------------------------- |
 | `User`                     | `users`                        | [User](./user.md)                                           |
-| `AccountDeletionRequest`   | `account_deletion_requests`    | [AccountDeletionRequest](./account-deletion-request.md)     |
 | `UserAuthProvider`         | `user_auth_providers`          | [UserAuthProvider](./user-auth-provider.md)                 |
 | `AuthSession`              | `auth_sessions`                | [AuthSession](./auth-session.md)                            |
 | `PasswordCredential`       | `password_credentials`         | [PasswordCredential](./password-credential.md)              |
@@ -15,6 +14,7 @@ The Prisma schema is the source of truth; review it before changing a table.
 | `PasswordResetToken`       | `password_reset_tokens`        | [PasswordResetToken](./password-reset-token.md)             |
 | `AuthRefreshToken`         | `auth_refresh_tokens`          | [AuthRefreshToken](./auth-refresh-token.md)                 |
 | `OtpRequest`               | `otp_requests`                 | [OtpRequest](./otp-request.md)                              |
+| `AuthRateLimit`            | `auth_rate_limits`             | [AuthRateLimit](./auth-rate-limit.md)                       |
 | `SeekerProfile`            | `seeker_profiles`              | [SeekerProfile](./seeker-profile.md)                        |
 | `EmployerProfile`          | `employer_profiles`            | [EmployerProfile](./employer-profile.md)                    |
 | `EmployerDocument`         | `employer_documents`           | [EmployerDocument](./employer-document.md)                  |
@@ -28,6 +28,7 @@ The Prisma schema is the source of truth; review it before changing a table.
 | `ApplicationStatusHistory` | `application_status_histories` | [ApplicationStatusHistory](./application-status-history.md) |
 | `SavedJob`                 | `saved_jobs`                   | [SavedJob](./saved-job.md)                                  |
 | `Notification`             | `notifications`                | [Notification](./notification.md)                           |
+| `NotificationOutbox`       | `notification_outbox`          | [NotificationOutbox](./notification-outbox.md)              |
 | `Report`                   | `reports`                      | [Report](./report.md)                                       |
 | `AuditLog`                 | `audit_logs`                   | [AuditLog](./audit-log.md)                                  |
 

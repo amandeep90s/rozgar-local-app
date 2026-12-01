@@ -10,6 +10,7 @@ export class EmployerJobNotFoundError extends Error {}
 export class EmployerJobConflictError extends Error {}
 export class EmployerJobInputError extends Error {}
 export class JobVerificationRequiredError extends Error {}
+export class EmployerJobAccountInactiveError extends Error {}
 
 export async function mapEmployerJobErrors<T>(operation: () => Promise<T>): Promise<T> {
   try {
@@ -25,6 +26,9 @@ export async function mapEmployerJobErrors<T>(operation: () => Promise<T>): Prom
     if (error instanceof EmployerJobInputError) throw new BadRequestException(error.message);
     if (error instanceof JobVerificationRequiredError) {
       throw new ForbiddenException('Employer verification is required to publish jobs');
+    }
+    if (error instanceof EmployerJobAccountInactiveError) {
+      throw new ForbiddenException('The employer account is not active');
     }
     throw error;
   }

@@ -131,6 +131,14 @@ export class PrismaJobModerationRepository implements JobModerationRepository {
       }
 
       if (input.decision === 'APPROVE' || input.decision === 'RESTORE') {
+        await tx.$queryRaw`SELECT "id" FROM "users" WHERE "id" = ${current.employer.userId}::uuid FOR UPDATE`;
+        const owner = await tx.user.findUnique({
+          where: { id: current.employer.userId },
+          select: { status: true, deletedAt: true },
+        });
+        if (!owner || owner.status !== 'ACTIVE' || owner.deletedAt) {
+          throw new AdminStateConflictError();
+        }
         await tx.$queryRaw`SELECT "id" FROM "employer_profiles" WHERE "id" = ${current.employer.id}::uuid FOR UPDATE`;
         const employer = await tx.employerProfile.findUnique({
           where: { id: current.employer.id },

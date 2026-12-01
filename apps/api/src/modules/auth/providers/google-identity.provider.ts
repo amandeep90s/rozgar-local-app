@@ -10,12 +10,32 @@ import { z } from 'zod';
 import type { GoogleAuthRequest } from '@repo/contracts';
 import type { GoogleIdentity } from '../repositories/google-auth.repository.js';
 
+export const GOOGLE_FRESH_AUTH_MAX_AGE_SECONDS = 300;
+export const GOOGLE_FRESH_AUTH_CLOCK_SKEW_SECONDS = 30;
+
 @Injectable()
 export class GoogleIdentityProvider {
   private readonly logger = new Logger(GoogleIdentityProvider.name);
   constructor(private readonly config: ConfigService) {}
 
-  async verify(input: GoogleAuthRequest): Promise<GoogleIdentity> {
+  verify(input: GoogleAuthRequest): Promise<GoogleIdentity> {
+    return this.exchange(input, false);
+  }
+
+  async verifyFresh(
+    input: GoogleAuthRequest,
+  ): Promise<GoogleIdentity & { authenticatedAt: number }> {
+    const identity = await this.exchange(input, true);
+    if (identity.authenticatedAt === undefined) {
+      throw new UnauthorizedException('Google authentication failed');
+    }
+    return { ...identity, authenticatedAt: identity.authenticatedAt };
+  }
+
+  private async exchange(
+    input: GoogleAuthRequest,
+    requireFresh: boolean,
+  ): Promise<GoogleIdentity & { authenticatedAt?: number }> {
     const clientId = this.config.get<string>('GOOGLE_CLIENT_ID');
     const secret = this.config.get<string>('GOOGLE_CLIENT_SECRET');
     const callback = this.config.get<string>('GOOGLE_CALLBACK_URL');
@@ -54,7 +74,8 @@ export class GoogleIdentityProvider {
     if (!idToken) throw new UnauthorizedException('Google authentication failed');
     try {
       const ticket = await client.verifyIdToken({ idToken, audience: clientId });
-      const payload = ticket.getPayload();
+      const payload = ticket.getPayload() as
+        (NonNullable<ReturnType<typeof ticket.getPayload>> & { auth_time?: unknown }) | undefined;
       const email = z
         .email()
         .max(254)
@@ -67,10 +88,23 @@ export class GoogleIdentityProvider {
       ) {
         throw new UnauthorizedException('Google authentication failed');
       }
+      const authenticatedAt = payload.auth_time;
+      if (requireFresh) {
+        const now = Math.floor(Date.now() / 1000);
+        if (
+          typeof authenticatedAt !== 'number' ||
+          !Number.isInteger(authenticatedAt) ||
+          authenticatedAt > now + GOOGLE_FRESH_AUTH_CLOCK_SKEW_SECONDS ||
+          authenticatedAt < now - GOOGLE_FRESH_AUTH_MAX_AGE_SECONDS
+        ) {
+          throw new UnauthorizedException('Google authentication failed');
+        }
+      }
       return {
         subject: payload.sub,
         email: email.data,
         name: payload.name?.trim().slice(0, 200) || null,
+        ...(requireFresh && typeof authenticatedAt === 'number' ? { authenticatedAt } : {}),
       };
     } catch (error) {
       if (error instanceof Error && error.name === 'GaxiosError') {

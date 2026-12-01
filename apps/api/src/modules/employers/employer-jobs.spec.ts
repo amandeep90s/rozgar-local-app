@@ -8,6 +8,7 @@ import {
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import {
   EmployerJobConflictError,
+  EmployerJobAccountInactiveError,
   EmployerJobInputError,
   EmployerJobNotFoundError,
   JobProfileIncompleteError,
@@ -75,7 +76,7 @@ describe('employer job request validation', () => {
       repository = module.get(PrismaPublicJobsRepository);
     });
 
-    it('queries only published, verified, unexpired jobs', async () => {
+    it('queries only published, verified, unexpired jobs owned by active accounts', async () => {
       const result = await repository.list({
         page: 1,
         pageSize: 20,
@@ -85,7 +86,12 @@ describe('employer job request validation', () => {
       const where = prisma.client.job.findMany.mock.calls[0][0].where;
       expect(where.AND).toContainEqual({
         status: 'PUBLISHED',
-        employer: { is: { verificationStatus: 'VERIFIED' } },
+        employer: {
+          is: {
+            verificationStatus: 'VERIFIED',
+            user: { is: { status: 'ACTIVE', deletedAt: null } },
+          },
+        },
       });
       expect(where.AND).toContainEqual({
         OR: [{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }],
@@ -179,6 +185,7 @@ describe('employer job request validation', () => {
 describe('PrismaEmployerJobsRepository', () => {
   const tx = {
     $queryRaw: vi.fn(),
+    user: { findUnique: vi.fn() },
     employerProfile: { findUnique: vi.fn() },
     job: { create: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn() },
     jobCategory: { findFirst: vi.fn() },
@@ -192,6 +199,7 @@ describe('PrismaEmployerJobsRepository', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     prisma.client.$transaction.mockImplementation((operation) => operation(tx));
+    tx.user.findUnique.mockResolvedValue({ status: 'ACTIVE', deletedAt: null });
     tx.employerProfile.findUnique.mockResolvedValue({ id: 'employer-id', completedAt: new Date() });
     tx.job.findMany.mockResolvedValue([]);
     const module = await Test.createTestingModule({
@@ -311,6 +319,14 @@ describe('PrismaEmployerJobsRepository', () => {
     expect(tx.job.update).not.toHaveBeenCalled();
   });
 
+  it('rejects a job transition when the employer account is suspended', async () => {
+    tx.user.findUnique.mockResolvedValue({ status: 'SUSPENDED', deletedAt: null });
+    await expect(repository.transition('user-id', 'job-id', 'publish')).rejects.toBeInstanceOf(
+      EmployerJobAccountInactiveError,
+    );
+    expect(tx.job.update).not.toHaveBeenCalled();
+  });
+
   it('publishes a verified employer draft directly and records the transition', async () => {
     tx.employerProfile.findUnique.mockResolvedValue({
       id: 'employer-id',
@@ -404,6 +420,47 @@ describe('PrismaEmployerJobsRepository', () => {
       );
     },
   );
+
+  it('allows an owner to close but not fill a pending-review job', async () => {
+    tx.employerProfile.findUnique.mockResolvedValue({
+      id: 'employer-id',
+      completedAt: new Date(),
+      verificationStatus: 'NOT_SUBMITTED',
+    });
+    tx.job.findFirst.mockResolvedValue({ status: 'PENDING_REVIEW', expiresAt: null });
+    tx.job.update.mockResolvedValue({
+      ...draft,
+      id: 'job-id',
+      status: 'CLOSED',
+      skills: [],
+      salaryMin: null,
+      salaryMax: null,
+      expiresAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    await expect(repository.transition('user-id', 'job-id', 'close')).resolves.toMatchObject({
+      status: 'CLOSED',
+    });
+    expect(tx.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          action: 'JOB_CLOSE',
+          metadata: { fromStatus: 'PENDING_REVIEW', status: 'CLOSED' },
+        }),
+      }),
+    );
+
+    tx.employerProfile.findUnique.mockResolvedValue({
+      id: 'employer-id',
+      completedAt: new Date(),
+      verificationStatus: 'VERIFIED',
+    });
+    await expect(repository.transition('user-id', 'job-id', 'fill')).rejects.toBeInstanceOf(
+      EmployerJobConflictError,
+    );
+  });
 
   it('expires overdue published and paused jobs when employer lifecycle data is accessed', async () => {
     tx.employerProfile.findUnique.mockResolvedValue({

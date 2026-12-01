@@ -26,7 +26,7 @@
 ```text
 rozgar-local-app/
 ├── apps/
-│   ├── web/                         # Next.js web app / PWA
+│   ├── web/                         # Next.js web app
 │   └── api/                         # NestJS REST API
 │
 ├── packages/
@@ -692,7 +692,7 @@ Implement in vertical slices so each stage can be run, tested and reviewed:
 - Backup/restore rehearsal.
 - Security review.
 - Performance checks.
-- PWA behavior and localization QA.
+- Localization QA.
 - Deployment and rollback procedure.
 
 ---

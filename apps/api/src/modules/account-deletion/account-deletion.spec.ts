@@ -1,40 +1,20 @@
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import { RequestMethod, ServiceUnavailableException } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { Test } from '@nestjs/testing';
-import { accountDeletionResponseSchema } from '@repo/contracts';
+import { accountDeletionBlockersSchema } from '@repo/contracts';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
+import { AccountDeletionController } from '@/modules/account-deletion/account-deletion.controller.js';
 import { PrismaAccountDeletionRepository } from '@/modules/account-deletion/repositories/prisma-account-deletion.repository.js';
+import { AccountDeletionService } from '@/modules/account-deletion/services/account-deletion.service.js';
 
 const userId = '01900000-0000-7000-8000-000000000001';
-const requestId = '01900000-0000-7000-8000-000000000002';
-const requestedAt = new Date('2026-11-30T00:00:00.000Z');
-
-function deletionRequest(
-  status: 'REQUESTED' | 'CONFIRMED' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED' | 'FAILED',
-  overrides: Record<string, unknown> = {},
-) {
-  return {
-    id: requestId,
-    status,
-    requestedAt,
-    confirmedAt: status === 'CONFIRMED' ? requestedAt : null,
-    processingStartedAt: status === 'PROCESSING' ? requestedAt : null,
-    completedAt: status === 'COMPLETED' ? requestedAt : null,
-    cancelledAt: status === 'CANCELLED' ? requestedAt : null,
-    ...overrides,
-  };
-}
+const exampleId = '01900000-0000-7000-8000-000000000002';
 
 describe('PrismaAccountDeletionRepository', () => {
   const tx = {
-    $queryRaw: vi.fn(),
     user: { findFirst: vi.fn(), update: vi.fn() },
-    accountDeletionRequest: {
-      findFirst: vi.fn(),
-      findUnique: vi.fn(),
-      create: vi.fn(),
-      updateMany: vi.fn(),
-    },
-    auditLog: { create: vi.fn() },
+    job: { count: vi.fn(), findMany: vi.fn() },
+    jobApplication: { count: vi.fn(), findMany: vi.fn() },
   };
   const client = { $transaction: vi.fn() };
   const prisma = { client };
@@ -43,114 +23,108 @@ describe('PrismaAccountDeletionRepository', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     client.$transaction.mockImplementation((operation) => operation(tx));
-    tx.user.findFirst.mockResolvedValue({ id: userId });
-    tx.accountDeletionRequest.findFirst.mockResolvedValue(null);
-    tx.accountDeletionRequest.findUnique.mockResolvedValue(deletionRequest('CONFIRMED'));
-    tx.accountDeletionRequest.create.mockResolvedValue(deletionRequest('REQUESTED'));
-    tx.accountDeletionRequest.updateMany.mockResolvedValue({ count: 1 });
     const module = await Test.createTestingModule({
       providers: [PrismaAccountDeletionRepository, { provide: PrismaService, useValue: prisma }],
     }).compile();
     repository = module.get(PrismaAccountDeletionRepository);
   });
 
-  it('creates an explicit request without changing account access', async () => {
-    const result = await repository.request(userId);
+  it('rejects direct deletion without creating a request or changing access', () => {
+    const service = new AccountDeletionService(repository);
+    const controller = new AccountDeletionController(service);
 
-    expect(accountDeletionResponseSchema.safeParse(result).success).toBe(true);
-    expect(result.request).toMatchObject({
-      id: requestId,
-      status: 'REQUESTED',
-      confirmedAt: null,
-    });
-    expect(tx.accountDeletionRequest.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { userId }, select: expect.any(Object) }),
-    );
-    expect(tx.user.findFirst).toHaveBeenCalledWith({
-      where: { id: userId, status: 'ACTIVE', deletedAt: null },
-      select: { id: true },
-    });
+    expect(Reflect.getMetadata(PATH_METADATA, controller.deleteAccount)).toBe('/');
+    expect(Reflect.getMetadata(METHOD_METADATA, controller.deleteAccount)).toBe(RequestMethod.POST);
+    const routes = Object.values(
+      Object.getOwnPropertyDescriptors(AccountDeletionController.prototype),
+    )
+      .map((descriptor) => descriptor.value)
+      .filter(
+        (handler) => typeof handler === 'function' && Reflect.hasMetadata(METHOD_METADATA, handler),
+      )
+      .map((handler) => ({
+        method: Reflect.getMetadata(METHOD_METADATA, handler),
+        path: Reflect.getMetadata(PATH_METADATA, handler),
+      }));
+    expect(routes).toEqual([
+      { method: RequestMethod.GET, path: 'blockers' },
+      { method: RequestMethod.POST, path: '/' },
+    ]);
+    expect(() => controller.deleteAccount()).toThrow(ServiceUnavailableException);
+    expect(client.$transaction).not.toHaveBeenCalled();
     expect(tx.user.update).not.toHaveBeenCalled();
-    expect(tx.auditLog.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          actorId: userId,
-          action: 'ACCOUNT_DELETION_REQUESTED',
-          entityId: requestId,
-        }),
-      }),
-    );
   });
 
-  it('returns an existing active request instead of creating duplicates', async () => {
-    tx.accountDeletionRequest.findFirst.mockResolvedValue(deletionRequest('CONFIRMED'));
+  it('counts only the user-owned jobs and applications that block deletion', async () => {
+    tx.job.count.mockResolvedValue(2);
+    tx.jobApplication.count.mockResolvedValueOnce(3).mockResolvedValueOnce(4);
+    tx.job.findMany.mockResolvedValue([{ id: exampleId, title: 'Cook', status: 'PENDING_REVIEW' }]);
+    tx.jobApplication.findMany.mockResolvedValue([
+      { id: exampleId, job: { title: 'Driver' }, status: 'CONTACTED' },
+    ]);
 
-    await expect(repository.request(userId)).resolves.toMatchObject({
-      request: { id: requestId, status: 'CONFIRMED' },
+    const result = await repository.getBlockers(userId);
+
+    expect(accountDeletionBlockersSchema.parse(result)).toEqual({
+      openJobs: 2,
+      withdrawableApplications: 3,
+      applicationsRequiringSupport: 4,
+      jobExamples: [{ id: exampleId, title: 'Cook', status: 'PENDING_REVIEW' }],
+      applicationExamples: [{ id: exampleId, title: 'Driver', status: 'CONTACTED' }],
     });
-    expect(tx.accountDeletionRequest.create).not.toHaveBeenCalled();
-    expect(tx.auditLog.create).not.toHaveBeenCalled();
-  });
-
-  it('confirms only a request awaiting confirmation', async () => {
-    tx.accountDeletionRequest.findFirst.mockResolvedValue(deletionRequest('REQUESTED'));
-    tx.accountDeletionRequest.findUnique.mockResolvedValue(deletionRequest('CONFIRMED'));
-
-    await expect(repository.confirm(userId)).resolves.toMatchObject({
-      request: { id: requestId, status: 'CONFIRMED', confirmedAt: requestedAt.toISOString() },
+    expect(tx.job.count).toHaveBeenCalledWith({
+      where: {
+        employer: { is: { userId } },
+        status: { in: ['PUBLISHED', 'PAUSED', 'PENDING_REVIEW'] },
+      },
     });
-    expect(tx.accountDeletionRequest.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: requestId, userId, status: 'REQUESTED' },
-        data: expect.objectContaining({ status: 'CONFIRMED', confirmedAt: expect.any(Date) }),
-      }),
-    );
-    expect(tx.auditLog.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ action: 'ACCOUNT_DELETION_REQUEST_CONFIRMED' }),
-      }),
-    );
-  });
-
-  it('cancels a confirmed request while processing has not begun', async () => {
-    tx.accountDeletionRequest.findFirst.mockResolvedValueOnce(deletionRequest('CONFIRMED'));
-    tx.accountDeletionRequest.findUnique.mockResolvedValue(deletionRequest('CANCELLED'));
-
-    await expect(repository.cancel(userId)).resolves.toMatchObject({
-      request: { id: requestId, status: 'CANCELLED', cancelledAt: requestedAt.toISOString() },
+    expect(tx.jobApplication.count).toHaveBeenNthCalledWith(1, {
+      where: {
+        seeker: { is: { userId } },
+        status: { in: ['APPLIED', 'REVIEWING'] },
+      },
     });
-    expect(tx.accountDeletionRequest.updateMany).toHaveBeenCalledWith(
+    expect(tx.jobApplication.count).toHaveBeenNthCalledWith(2, {
+      where: {
+        seeker: { is: { userId } },
+        status: { in: ['SHORTLISTED', 'CONTACTED'] },
+      },
+    });
+    expect(tx.job.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
-          id: requestId,
-          userId,
-          status: { in: ['REQUESTED', 'CONFIRMED'] },
-          processingStartedAt: null,
+          employer: { is: { userId } },
+          status: { in: ['PUBLISHED', 'PAUSED', 'PENDING_REVIEW'] },
         },
-        data: expect.objectContaining({ status: 'CANCELLED', cancelledAt: expect.any(Date) }),
+        take: 5,
       }),
     );
-  });
-
-  it('does not cancel a request once processing has started', async () => {
-    tx.accountDeletionRequest.findFirst
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(deletionRequest('PROCESSING'));
-
-    await expect(repository.cancel(userId)).rejects.toBeInstanceOf(ConflictException);
-    expect(tx.accountDeletionRequest.updateMany).not.toHaveBeenCalled();
-  });
-
-  it('returns no request for an account with no deletion history', async () => {
-    await expect(repository.getLatest(userId)).resolves.toEqual({ request: null });
-    expect(tx.accountDeletionRequest.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { userId } }),
+    expect(tx.jobApplication.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          seeker: { is: { userId } },
+          status: { in: ['APPLIED', 'REVIEWING', 'SHORTLISTED', 'CONTACTED'] },
+        },
+        take: 5,
+      }),
     );
+    expect(client.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: 'RepeatableRead',
+    });
   });
 
-  it('rejects request creation when the account is no longer active', async () => {
-    tx.user.findFirst.mockResolvedValue(null);
+  it('returns empty examples when there are no blockers', async () => {
+    tx.job.count.mockResolvedValue(0);
+    tx.jobApplication.count.mockResolvedValue(0);
+    tx.job.findMany.mockResolvedValue([]);
+    tx.jobApplication.findMany.mockResolvedValue([]);
 
-    await expect(repository.request(userId)).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(repository.getBlockers(userId)).resolves.toEqual({
+      openJobs: 0,
+      withdrawableApplications: 0,
+      applicationsRequiringSupport: 0,
+      jobExamples: [],
+      applicationExamples: [],
+    });
   });
 });

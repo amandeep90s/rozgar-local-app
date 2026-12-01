@@ -5,37 +5,39 @@
 
 ## 1. Storage provider
 
-Should AWS S3 replace Cloudinary for private employer verification evidence? If S3 is approved, should seeker profile images use the same provider and storage setup?
+**Decision:** Use Cloudinary for employer verification evidence for now. Keep real uploads disabled until privacy approval and validation with synthetic files, including authorized access, expiry, deletion, and backup behavior.
 
-The recommended starting point is a private S3 bucket in `ap-south-1` (Mumbai), with public access blocked and authorized, short-lived access only. Keep real uploads disabled until upload, download, expiry, deletion, and backup behavior have been validated with synthetic files.
+Seeker profile photos will also use Cloudinary, subject to a separate photo privacy and retention policy and validation before real uploads are enabled.
 
-**Answer:** Pending
+## 2. Privacy approval and deletion policy
 
-## 2. Privacy approval and retention schedule
+**Decision:** Delete the user's account-related data and uploads, including records shared with other users. The user reports privacy approval of the policy and that nothing needs to be retained for legal holds. Capture the written approval and verify applicable legal obligations before enabling destructive processing.
 
-Can privacy counsel approve the retention schedule and its legal exceptions before real evidence uploads or destructive account-deletion processing are enabled?
+The previously proposed 90-day evidence, seven-year history, and 30-day backup replay periods do not authorize retention of deleted-account data. Retention for active accounts and real evidence uploads still needs a defined and approved policy.
 
-The PRD currently records these as provisional values:
+**Backup objective:** Deleted-account data should not remain in backups. Inventory database and Cloudinary backups and verify whether individual-account removal is supported. Where it is not, prevent restoration of affected data and expire affected backups; define and test restore safeguards and obtain privacy-counsel approval for legal exceptions. Immediate per-account purge has not been verified or implemented. Do not disable application-wide backups.
 
-- Verification evidence: 90 days after final review.
-- Application, status, report, and audit history: 7 years.
-- Backup deletion replay protection: 30 days.
+**Provider status:** AWS is planned but not yet in use; the Cloudinary account has not yet been created. Database backup, point-in-time recovery, Cloudinary backup, and restoration behavior therefore remain unverified.
 
-Confirm or revise each period, define legal-hold exceptions, and specify how approved deletions are reflected in backups.
+**Answer:** Deletion scope recorded; written approval, active-account retention, provider capabilities, and restore safeguards remain to be verified.
 
-**Answer:** Pending
+## 3. Seeker profile photos
 
-## 3. Seeker profile-photo access
+**Decision:** Uploading a photo is optional, and a photo uploaded by a seeker may be viewed publicly. Cloudinary will be used. Uploads remain disabled until photo privacy and retention rules are approved.
 
-Who should be able to view a seeker’s profile photo: only the seeker, or also employers receiving that seeker’s application? Define authorization, retention, and deletion behavior before photo upload is implemented.
+Define and approve the photo retention and deletion lifecycle, including replacement, account deletion, provider backups, and CDN invalidation, before enabling uploads. The current UI indicates the planned option but does not upload photos.
 
-**Answer:** Pending
+## 4. Direct account deletion and processing
 
-## 4. Account-deletion cancellation and processing
+The product decision is to remove the separate user-visible request/cancel step. The user will confirm deletion once; access will then be revoked and deletion processed in the background. Internal processing records may still be needed for reliable retries and auditing. This direct flow is not implemented. The previous request, status, and cancellation UI/API have been removed. Existing database records remain untouched and must not be processed without fresh confirmation under the new flow.
 
-Until what point can a user cancel an account-deletion request? Define how processing failures are retried and how legal holds affect deletion. Confirm how the processor handles employer jobs and seeker applications when their current statuses do not allow automatic closure or withdrawal.
+Before confirmation, employers must close `PUBLISHED`, `PAUSED`, and `PENDING_REVIEW` jobs; drafts do not block deletion. Seekers must withdraw `APPLIED` and `REVIEWING` applications. `SHORTLISTED` and `CONTACTED` applications block deletion until resolved through employer or support intervention; `HIRED` and `REJECTED` do not block deletion but are included in the data to delete. The prerequisites must be rechecked atomically at confirmation. Blocker counts and pending-review job closure are implemented but need validation; atomic enforcement and support procedures are still pending.
 
-**Answer:** Pending
+Delete uploaded documents and related data, including shared records. Define retry, backup, and support procedures and document privacy approval before enabling processing.
+
+The internal read-only inspection counts selected resources, including jobs, applications, and reports linked to the account. It is not a complete data inventory, a consistent transactional snapshot, or a deletion processor.
+
+**Answer:** Direct confirmation, background processing, marketplace prerequisites, deletion scope, and backup objective recorded; implementation, provider capabilities, restore safeguards, and written approval remain pending.
 
 ## 5. Punjab pilot ownership
 

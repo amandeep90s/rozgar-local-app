@@ -24,15 +24,6 @@ enum AccountStatus {
   DELETED
 }
 
-enum AccountDeletionRequestStatus {
-  REQUESTED
-  CONFIRMED
-  PROCESSING
-  COMPLETED
-  CANCELLED
-  FAILED
-}
-
 enum AuthProvider {
   EMAIL_PASSWORD
   GOOGLE
@@ -251,33 +242,11 @@ model User {
   applicationStatusChanges  ApplicationStatusHistory[] @relation("ApplicationStatusActor")
   reportsReviewed           Report[]                   @relation("ReportReviewer")
   jobsModerated             Job[]                      @relation("JobModerator")
-  deletionRequests          AccountDeletionRequest[]
   notificationOutbox        NotificationOutbox[]
 
   @@index([primaryRole, status])
   @@index([createdAt])
   @@map("users")
-}
-
-model AccountDeletionRequest {
-  id                  String                       @id @default(uuid(7)) @db.Uuid
-  userId              String?                      @db.Uuid
-  status              AccountDeletionRequestStatus @default(REQUESTED)
-  requestedAt         DateTime                     @default(now())
-  confirmedAt         DateTime?
-  processingStartedAt DateTime?
-  completedAt         DateTime?
-  cancelledAt         DateTime?
-  attemptCount        Int                          @default(0)
-  failureCode         String?                      @db.VarChar(100)
-  createdAt           DateTime                     @default(now())
-  updatedAt           DateTime                     @updatedAt
-
-  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
-
-  @@index([userId, requestedAt])
-  @@index([status, requestedAt])
-  @@map("account_deletion_requests")
 }
 
 model UserAuthProvider {

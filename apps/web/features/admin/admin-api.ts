@@ -15,6 +15,8 @@ import {
   adminReportDetailResponseSchema,
   adminReportListResponseSchema,
   adminReportUpdateResponseSchema,
+  adminUserListResponseSchema,
+  adminUserSuspensionResponseSchema,
   type AdminAuditLogQuery,
   type AdminEmployerDocumentReview,
   type AdminEmployerVerificationDecision,
@@ -23,6 +25,8 @@ import {
   type AdminJobModerationQuery,
   type AdminReportQuery,
   type AdminReportUpdate,
+  type AdminUserQuery,
+  type AdminUserSuspensionDecision,
 } from '@repo/contracts';
 import { authApiFetch } from '@/lib/auth-api';
 import { accessCookie } from '@/features/auth/session-cookies';
@@ -172,6 +176,22 @@ export function accessEmployerDocument(id: string, documentId: string) {
 
 export function listAdminJobs(query: AdminJobModerationQuery) {
   return request(`/admin/jobs${queryString(query)}`, adminJobListResponseSchema);
+}
+
+export function listAdminUsers(query: AdminUserQuery) {
+  return request(`/admin/users${queryString(query)}`, adminUserListResponseSchema);
+}
+
+export function changeAdminUserSuspension(id: string, body: AdminUserSuspensionDecision) {
+  return request(
+    `/admin/users/${encodeURIComponent(id)}/suspension`,
+    adminUserSuspensionResponseSchema,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+  );
 }
 
 export function getAdminJob(id: string) {

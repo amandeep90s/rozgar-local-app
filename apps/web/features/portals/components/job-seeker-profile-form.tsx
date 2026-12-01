@@ -11,6 +11,7 @@ import {
 import { FormInput } from '@/components/form/form-input';
 import { FormCombobox } from '@/components/form/form-combobox';
 import { FormTextarea } from '@/components/form/form-textarea';
+import { Input } from '@/components/ui/input';
 import { completeJobSeekerProfileAction, saveJobSeekerProfileAction } from '../portal-actions';
 import {
   needsCityForStateChange,
@@ -134,6 +135,23 @@ export function JobSeekerProfileForm({
             />
           </div>
         </fieldset>
+      </ProfileCard>
+      <ProfileCard title={t('profilePhoto')} description={t('profilePhotoDescription')}>
+        <div className="space-y-2">
+          <label htmlFor="seeker-profile-photo" className="text-sm font-medium">
+            {t('profilePhoto')}
+          </label>
+          <Input
+            id="seeker-profile-photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled
+            aria-describedby="seeker-profile-photo-unavailable"
+          />
+          <p id="seeker-profile-photo-unavailable" className="text-sm text-auth-muted">
+            {t('profilePhotoUnavailable')}
+          </p>
+        </div>
       </ProfileCard>
       <ProfileSkills
         control={form.control}

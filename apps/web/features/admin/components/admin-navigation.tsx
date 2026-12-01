@@ -1,6 +1,13 @@
 'use client';
 
-import { BadgeCheck, BriefcaseBusiness, Flag, LayoutDashboard, ScrollText } from 'lucide-react';
+import {
+  BadgeCheck,
+  BriefcaseBusiness,
+  Flag,
+  LayoutDashboard,
+  ScrollText,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -10,6 +17,7 @@ const links = [
   { href: '/admin', key: 'dashboard', icon: LayoutDashboard },
   { href: '/admin/verifications', key: 'verifications', icon: BadgeCheck },
   { href: '/admin/jobs', key: 'jobs', icon: BriefcaseBusiness },
+  { href: '/admin/users', key: 'users', icon: Users },
   { href: '/admin/reports', key: 'reports', icon: Flag },
   { href: '/admin/audit-logs', key: 'auditLogs', icon: ScrollText },
 ] as const;

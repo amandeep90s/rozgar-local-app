@@ -29,20 +29,18 @@ employer profile; role-based access should be enforced in application logic.
 
 - One optional `PasswordCredential`, `SeekerProfile`, and `EmployerProfile`.
 - Many `UserAuthProvider` identities, at most one per provider.
-- Many sessions, email-verification tokens, password-reset tokens, and notifications.
+- Many sessions, email-verification tokens, password-reset tokens, notifications,
+  and notification outbox entries.
 - Actor/target relations to reports, audit logs, reviews, job moderation, and
   application status history.
-- Many `AccountDeletionRequest` records track requested, confirmed, processing,
-  and terminal deletion outcomes.
 
 ## Constraints and indexes
 
-- `email` and `phone` are unique; nullable unique fields allow
-  accounts without those optional values.
+- `email` is required and unique; `phone` is optional and unique when present.
 - Indexes support role/status queries and account-creation-time queries.
-- `DELETION_PENDING` blocks access while a confirmed deletion is processed;
-  `DELETED` marks the anonymized account tombstone. Keep the user row so
-  retained application and audit history does not cascade away.
+- `DELETION_PENDING` and `DELETED` are existing lifecycle values. The direct
+  deletion flow is disabled; the planned policy deletes the account and
+  related data rather than retaining an anonymized account tombstone.
 
 See the [database table index](./README.md) and
 [Prisma schema](../../../packages/db/prisma/schema.prisma).

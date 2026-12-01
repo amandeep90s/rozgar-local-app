@@ -46,10 +46,7 @@ import {
   listNotifications,
   markNotificationRead,
   markAllNotificationsRead,
-  getAccountDeletion,
-  requestAccountDeletion,
-  confirmAccountDeletion,
-  cancelAccountDeletion,
+  getAccountDeletionBlockers,
 } from './portal-api';
 import { listPublicSkills } from '@/features/jobs/public-jobs-api';
 
@@ -318,20 +315,8 @@ export async function markAllNotificationsReadAction() {
   return perform(markAllNotificationsRead);
 }
 
-export async function getAccountDeletionAction() {
-  return perform(getAccountDeletion);
-}
-
-export async function requestAccountDeletionAction() {
-  return perform(requestAccountDeletion);
-}
-
-export async function confirmAccountDeletionAction() {
-  return perform(confirmAccountDeletion);
-}
-
-export async function cancelAccountDeletionAction() {
-  return perform(cancelAccountDeletion);
+export async function getAccountDeletionBlockersAction() {
+  return perform(getAccountDeletionBlockers);
 }
 
 export async function getWorkspacePathAction(): Promise<

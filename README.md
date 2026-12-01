@@ -12,7 +12,7 @@ require end-to-end validation.
 ## Prerequisites
 
 - Node.js 24 or newer
-- pnpm 11.25.0 (the version specified in `package.json`)
+- pnpm 12.23.0 (the version specified in `package.json`)
 - PostgreSQL only when working on database migrations or database features
 
 ## Getting started

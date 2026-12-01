@@ -1,31 +1,29 @@
 import { z } from "zod";
 
-export const accountDeletionRequestStatusSchema = z.enum([
-  "REQUESTED",
-  "CONFIRMED",
-  "PROCESSING",
-  "COMPLETED",
-  "CANCELLED",
-  "FAILED",
-]);
-
-const accountDeletionRequestSchema = z.strictObject({
-  id: z.uuid(),
-  status: accountDeletionRequestStatusSchema,
-  requestedAt: z.iso.datetime(),
-  confirmedAt: z.iso.datetime().nullable(),
-  processingStartedAt: z.iso.datetime().nullable(),
-  completedAt: z.iso.datetime().nullable(),
-  cancelledAt: z.iso.datetime().nullable(),
+export const accountDeletionBlockersSchema = z.strictObject({
+  openJobs: z.number().int().nonnegative(),
+  withdrawableApplications: z.number().int().nonnegative(),
+  applicationsRequiringSupport: z.number().int().nonnegative(),
+  jobExamples: z
+    .array(
+      z.strictObject({
+        id: z.uuid(),
+        title: z.string(),
+        status: z.enum(["PUBLISHED", "PAUSED", "PENDING_REVIEW"]),
+      }),
+    )
+    .max(5),
+  applicationExamples: z
+    .array(
+      z.strictObject({
+        id: z.uuid(),
+        title: z.string(),
+        status: z.enum(["APPLIED", "REVIEWING", "SHORTLISTED", "CONTACTED"]),
+      }),
+    )
+    .max(5),
 });
 
-export const accountDeletionResponseSchema = z.strictObject({
-  request: accountDeletionRequestSchema.nullable(),
-});
-
-export type AccountDeletionRequestStatus = z.infer<
-  typeof accountDeletionRequestStatusSchema
->;
-export type AccountDeletionResponse = z.infer<
-  typeof accountDeletionResponseSchema
+export type AccountDeletionBlockers = z.infer<
+  typeof accountDeletionBlockersSchema
 >;

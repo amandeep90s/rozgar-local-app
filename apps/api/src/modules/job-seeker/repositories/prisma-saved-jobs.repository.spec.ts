@@ -41,7 +41,12 @@ describe('PrismaSavedJobsRepository', () => {
         where: expect.objectContaining({
           id: 'job-id',
           status: 'PUBLISHED',
-          employer: { is: { verificationStatus: 'VERIFIED' } },
+          employer: {
+            is: {
+              verificationStatus: 'VERIFIED',
+              user: { is: { status: 'ACTIVE', deletedAt: null } },
+            },
+          },
           OR: [{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }],
         }),
       }),
@@ -103,7 +108,11 @@ describe('PrismaSavedJobsRepository', () => {
         stateName: 'Punjab',
         status: 'PUBLISHED',
         expiresAt: null,
-        employer: { businessName: 'Shop', verificationStatus: 'VERIFIED' },
+        employer: {
+          businessName: 'Shop',
+          verificationStatus: 'VERIFIED',
+          user: { status: 'ACTIVE', deletedAt: null },
+        },
       },
     };
     savedJob.findMany.mockResolvedValue([
@@ -117,8 +126,18 @@ describe('PrismaSavedJobsRepository', () => {
           employer: { ...common.job.employer, verificationStatus: 'SUSPENDED' },
         },
       },
+      {
+        ...common,
+        job: {
+          ...common.job,
+          employer: {
+            ...common.job.employer,
+            user: { status: 'SUSPENDED', deletedAt: null },
+          },
+        },
+      },
     ]);
-    savedJob.count.mockResolvedValue(4);
+    savedJob.count.mockResolvedValue(5);
     const result = await repository.list('user-id', { page: 1, pageSize: 20 });
     expect(savedJobListResponseSchema.safeParse(result).success).toBe(true);
     expect(result.items[0]?.job).toEqual({
@@ -127,7 +146,7 @@ describe('PrismaSavedJobsRepository', () => {
       stateName: 'Punjab',
       employerName: 'Shop',
     });
-    expect(result.items.slice(1).map((item) => item.job)).toEqual([null, null, null]);
+    expect(result.items.slice(1).map((item) => item.job)).toEqual([null, null, null, null]);
     expect(savedJob.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { seeker: { is: { userId: 'user-id' } } },
