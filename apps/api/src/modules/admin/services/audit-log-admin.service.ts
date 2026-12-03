@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { AdminAuditLogQuery } from '@repo/contracts';
-import { AuditLogRepository } from '@/modules/admin/repositories/audit-log.repository.js';
+import { PrismaAuditLogRepository } from '@/modules/admin/repositories/prisma-audit-log.repository.js';
 
 @Injectable()
 export class AuditLogAdminService {
-  constructor(private readonly auditLogs: AuditLogRepository) {}
+  constructor(private readonly auditLogs: PrismaAuditLogRepository) {}
 
   list(query: AdminAuditLogQuery) {
     return this.auditLogs.list(query);

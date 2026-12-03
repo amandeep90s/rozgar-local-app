@@ -7,7 +7,6 @@ import { NotificationDeliveryAlertService } from '@/modules/notifications/notifi
 import { NotificationOutboxProcessor } from '@/modules/notifications/notification-outbox.processor.js';
 import { NotificationOutboxWorker } from '@/modules/notifications/notification-outbox.worker.js';
 import { NotificationsController } from '@/modules/notifications/notifications.controller.js';
-import { NotificationsRepository } from '@/modules/notifications/repositories/notifications.repository.js';
 import { PrismaNotificationsRepository } from '@/modules/notifications/repositories/prisma-notifications.repository.js';
 import { NotificationsService } from '@/modules/notifications/services/notifications.service.js';
 
@@ -20,7 +19,7 @@ import { NotificationsService } from '@/modules/notifications/services/notificat
     NotificationOutboxProcessor,
     NotificationOutboxWorker,
     NotificationsService,
-    { provide: NotificationsRepository, useClass: PrismaNotificationsRepository },
+    PrismaNotificationsRepository,
   ],
 })
 export class NotificationsModule {}

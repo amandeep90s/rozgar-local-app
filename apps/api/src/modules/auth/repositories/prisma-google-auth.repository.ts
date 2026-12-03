@@ -1,11 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import type { GoogleAuthRequest } from '@repo/contracts';
 import { Prisma } from '@repo/db/generated';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
-import {
-  GoogleAuthRepository,
-  type GoogleIdentity,
-  type GoogleAuthMode,
-} from './google-auth.repository.js';
+import type { GoogleIdentity } from '@/modules/auth/auth.types.js';
+
+type GoogleAuthMode = Pick<GoogleAuthRequest, 'mode'> & { role?: 'JOB_SEEKER' | 'EMPLOYER' };
 
 type AuthInput = {
   identity: GoogleIdentity;
@@ -17,7 +16,7 @@ type AuthInput = {
 };
 
 @Injectable()
-export class PrismaGoogleAuthRepository implements GoogleAuthRepository {
+export class PrismaGoogleAuthRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async authenticate(input: AuthInput): Promise<{ userId: string; sessionId: string } | null> {

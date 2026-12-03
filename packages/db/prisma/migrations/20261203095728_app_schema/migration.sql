@@ -185,6 +185,7 @@ CREATE TABLE "seeker_profiles" (
     "headline" TEXT,
     "bio" TEXT,
     "profilePhotoUrl" TEXT,
+    "profilePhotoPublicId" TEXT,
     "locationId" UUID,
     "stateName" TEXT,
     "cityName" TEXT,

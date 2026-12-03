@@ -27,6 +27,7 @@ import {
 import type { EmployerRequest } from '@/modules/employers/employer-context.js';
 import { EmployerAuthGuard } from '@/modules/employers/guards/employer-auth.guard.js';
 import { EmployerProfileService } from '@/modules/employers/services/employer-profile.service.js';
+import { PrivateDocumentStorage } from '@/infrastructure/storage/private-document-storage.js';
 import {
   ApiNoContentResponse,
   ApiValidatedBody,
@@ -39,7 +40,10 @@ import {
 @UsePipes(new StandardSchemaValidationPipe())
 @UseGuards(EmployerAuthGuard)
 export class EmployerProfileController {
-  constructor(private readonly profiles: EmployerProfileService) {}
+  constructor(
+    private readonly profiles: EmployerProfileService,
+    private readonly documentStorage: PrivateDocumentStorage,
+  ) {}
 
   @Get()
   @ApiZodResponse(employerProfileResponseSchema)
@@ -78,7 +82,7 @@ export class EmployerProfileController {
   @Header('Cache-Control', 'no-store')
   async documents(@Req() request: EmployerRequest) {
     const documents = await this.profiles.listDocuments(request.user.id);
-    return { documents };
+    return { documents, uploadsEnabled: this.documentStorage.uploadsEnabled() };
   }
 
   @Post('verification/documents')

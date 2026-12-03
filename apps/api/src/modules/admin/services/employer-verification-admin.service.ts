@@ -6,13 +6,13 @@ import type {
 } from '@repo/contracts';
 import type { AdminActionContext } from '@/modules/admin/admin-context.js';
 import { mapAdminRepositoryErrors } from '@/modules/admin/admin-errors.js';
-import { EmployerVerificationRepository } from '@/modules/admin/repositories/employer-verification.repository.js';
+import { PrismaEmployerVerificationRepository } from '@/modules/admin/repositories/prisma-employer-verification.repository.js';
 import { PrivateDocumentStorage } from '@/infrastructure/storage/private-document-storage.js';
 
 @Injectable()
 export class EmployerVerificationAdminService {
   constructor(
-    private readonly verifications: EmployerVerificationRepository,
+    private readonly verifications: PrismaEmployerVerificationRepository,
     private readonly storage: PrivateDocumentStorage,
   ) {}
 

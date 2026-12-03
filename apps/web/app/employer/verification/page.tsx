@@ -13,7 +13,11 @@ export default async function VerificationPage() {
   const documents = await listEmployerVerificationDocuments();
   return (
     <div className="w-full">
-      <EmployerVerification verification={verification} initialDocuments={documents.documents} />
+      <EmployerVerification
+        verification={verification}
+        initialDocuments={documents.documents}
+        uploadsEnabled={documents.uploadsEnabled}
+      />
     </div>
   );
 }

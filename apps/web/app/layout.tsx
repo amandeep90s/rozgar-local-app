@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
+import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { getLocale, getTranslations } from 'next-intl/server';
 import localFont from 'next/font/local';
 import '@/app/globals.css';
@@ -32,16 +33,18 @@ export default async function RootLayout({
     <html lang={locale} className={cn('font-sans', geistSans.variable)} suppressHydrationWarning>
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
         <NextIntlClientProvider>
-          <QueryProvider>
-            <ThemeProvider
-              attribute={'class'}
-              defaultTheme="system"
-              enableSystem
-              disableTransitionOnChange
-            >
-              {children}
-            </ThemeProvider>
-          </QueryProvider>
+          <NuqsAdapter>
+            <QueryProvider>
+              <ThemeProvider
+                attribute={'class'}
+                defaultTheme="system"
+                enableSystem
+                disableTransitionOnChange
+              >
+                {children}
+              </ThemeProvider>
+            </QueryProvider>
+          </NuqsAdapter>
         </NextIntlClientProvider>
       </body>
     </html>

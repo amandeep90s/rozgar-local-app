@@ -1,9 +1,9 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { AccountDeletionRepository } from '@/modules/account-deletion/repositories/account-deletion.repository.js';
+import { PrismaAccountDeletionRepository } from '@/modules/account-deletion/repositories/prisma-account-deletion.repository.js';
 
 @Injectable()
 export class AccountDeletionService {
-  constructor(private readonly accountDeletion: AccountDeletionRepository) {}
+  constructor(private readonly accountDeletion: PrismaAccountDeletionRepository) {}
 
   getBlockers(userId: string) {
     return this.accountDeletion.getBlockers(userId);

@@ -8,7 +8,6 @@ import type {
 } from '@repo/contracts';
 import type { Prisma } from '@repo/db/generated';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
-import { PublicJobsRepository } from './public-jobs.repository.js';
 import { publicJobEligibility } from './public-job-eligibility.js';
 
 const publicJobSelect = {
@@ -95,7 +94,7 @@ function toPublicJob(job: PublicJobRecord): PublicJob {
 }
 
 @Injectable()
-export class PrismaPublicJobsRepository implements PublicJobsRepository {
+export class PrismaPublicJobsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(query: PublicJobsQuery): Promise<PublicJobListResponse> {

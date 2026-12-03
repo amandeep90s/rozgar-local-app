@@ -11,10 +11,9 @@ import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import type { AdminActionContext } from '@/modules/admin/admin-context.js';
 import { AdminRecordNotFoundError, AdminStateConflictError } from '@/modules/admin/admin-errors.js';
 import { enqueueNotifications } from '@/modules/notifications/notification-outbox.js';
-import { ReportReviewRepository } from './report-review.repository.js';
 
 @Injectable()
-export class PrismaReportReviewRepository implements ReportReviewRepository {
+export class PrismaReportReviewRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(query: AdminReportQuery): Promise<AdminReportListResponse> {

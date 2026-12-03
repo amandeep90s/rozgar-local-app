@@ -24,6 +24,15 @@ describe('PrivateDocumentStorage', () => {
     storage = module.get(PrivateDocumentStorage);
   });
 
+  it.each([
+    { value: 'true', enabled: true },
+    { value: 'false', enabled: false },
+    { value: undefined, enabled: false },
+  ])('reports uploads enabled for configuration $value as $enabled', ({ value, enabled }) => {
+    settings.CLOUDINARY_VERIFICATION_UPLOADS_ENABLED = value;
+    expect(storage.uploadsEnabled()).toBe(enabled);
+  });
+
   it('does not send evidence when uploads have not been explicitly enabled', async () => {
     settings.CLOUDINARY_VERIFICATION_UPLOADS_ENABLED = 'false';
     const fetchMock = vi.fn();
@@ -112,7 +121,7 @@ describe('PrivateDocumentStorage', () => {
     expect(url.searchParams.get('asset_id')).toBe('asset-id');
     expect(url.searchParams.get('attachment')).toBe('true');
     expect(url.searchParams.get('signature')).toBe(
-      createHash('sha1')
+      createHash('sha256')
         .update(
           'asset_id=asset-id&attachment=true&expires_at=1700000060&timestamp=1700000000test-secret',
         )
@@ -134,6 +143,7 @@ describe('PrivateDocumentStorage', () => {
   });
 
   it('treats an already missing private object as deleted', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1700000000000);
     const fetchMock = vi
       .fn()
       .mockResolvedValue(new Response(JSON.stringify({ result: 'not found' }), { status: 200 }));
@@ -143,7 +153,15 @@ describe('PrivateDocumentStorage', () => {
       storage.delete('private/document-key', 'application/pdf', 'authenticated'),
     ).resolves.toBeUndefined();
     const request = fetchMock.mock.calls[0][1] as RequestInit;
-    expect((request.body as URLSearchParams).get('type')).toBe('authenticated');
+    const body = request.body as URLSearchParams;
+    expect(body.get('type')).toBe('authenticated');
+    expect(body.get('signature')).toBe(
+      createHash('sha256')
+        .update(
+          'invalidate=true&public_id=private/document-key&timestamp=1700000000&type=authenticatedtest-secret',
+        )
+        .digest('hex'),
+    );
   });
 
   it('reports provider failures instead of claiming the object was deleted', async () => {

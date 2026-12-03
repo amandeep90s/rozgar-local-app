@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import type { ExecutionContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { jobSeekerPhotoUploadSchema, jobSeekerProfileUpdateSchema } from '@repo/contracts';
+import { jobSeekerProfileUpdateSchema } from '@repo/contracts';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import { SeekerProfilePhotoStorage } from '@/infrastructure/storage/seeker-profile-photo-storage.js';
 import { AuthService } from '@/modules/auth/services/auth.service.js';
@@ -11,42 +11,9 @@ import {
   JobSeekerProfileIncompleteError,
 } from '@/modules/job-seeker/job-seeker-errors.js';
 import { PrismaJobSeekerProfileRepository } from '@/modules/job-seeker/repositories/prisma-job-seeker-profile.repository.js';
-import { JobSeekerProfileRepository } from '@/modules/job-seeker/repositories/job-seeker-profile.repository.js';
 import { JobSeekerProfileService } from '@/modules/job-seeker/services/job-seeker-profile.service.js';
 
 describe('job seeker profile request validation', () => {
-  it('accepts supported photo formats and rejects unsupported or empty uploads', () => {
-    for (const mimeType of ['image/jpeg', 'image/png', 'image/webp']) {
-      expect(
-        jobSeekerPhotoUploadSchema.safeParse({ mimeType, base64Data: 'dGVzdA==' }).success,
-      ).toBe(true);
-    }
-    expect(
-      jobSeekerPhotoUploadSchema.safeParse({
-        mimeType: 'image/svg+xml',
-        base64Data: 'dGVzdA==',
-      }).success,
-    ).toBe(false);
-    expect(
-      jobSeekerPhotoUploadSchema.safeParse({ mimeType: 'image/png', base64Data: '' }).success,
-    ).toBe(false);
-    expect(
-      jobSeekerPhotoUploadSchema.safeParse({ mimeType: 'image/png', base64Data: '====' }).success,
-    ).toBe(false);
-    expect(
-      jobSeekerPhotoUploadSchema.safeParse({
-        mimeType: 'image/png',
-        base64Data: Buffer.alloc(5 * 1024 * 1024).toString('base64'),
-      }).success,
-    ).toBe(true);
-    expect(
-      jobSeekerPhotoUploadSchema.safeParse({
-        mimeType: 'image/png',
-        base64Data: Buffer.alloc(5 * 1024 * 1024 + 1).toString('base64'),
-      }).success,
-    ).toBe(false);
-  });
-
   it('accepts partial drafts and rejects duplicate skills and unknown fields', () => {
     const skillId = '01947c6d-0000-7000-8000-000000000001';
     expect(jobSeekerProfileUpdateSchema.safeParse({ fullName: '  Sam  ' }).success).toBe(true);
@@ -216,7 +183,7 @@ describe('JobSeekerProfileService', () => {
       providers: [
         JobSeekerProfileService,
         {
-          provide: JobSeekerProfileRepository,
+          provide: PrismaJobSeekerProfileRepository,
           useValue: { complete: vi.fn().mockRejectedValue(new JobSeekerProfileIncompleteError()) },
         },
         { provide: SeekerProfilePhotoStorage, useValue: { upload: vi.fn(), delete: vi.fn() } },

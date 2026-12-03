@@ -25,6 +25,13 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+## API structure
+
+Feature controllers handle HTTP requests, services coordinate operations, and concrete Prisma
+repositories own database queries and transactions. Nest injects repository classes directly;
+tests can replace those classes with mock providers. An abstraction is retained for email delivery,
+which is an external integration.
+
 ## Saved jobs API
 
 Authenticated job seekers can use `PUT /job-seeker/saved-jobs/:jobId` to save a

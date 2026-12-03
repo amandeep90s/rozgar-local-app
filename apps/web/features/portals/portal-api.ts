@@ -14,7 +14,6 @@ import {
   employerJobsQuerySchema,
   jobSeekerProfileResponseSchema,
   jobSeekerProfileUpdateSchema,
-  jobSeekerPhotoUploadSchema,
   jobSeekerSkillsResponseSchema,
   jobSeekerSkillsQuerySchema,
   savedJobsQuerySchema,
@@ -214,11 +213,10 @@ export const saveJobSeekerProfile = (body: JobSeekerProfileUpdate) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-export const uploadJobSeekerProfilePhoto = (body: z.infer<typeof jobSeekerPhotoUploadSchema>) =>
+export const uploadJobSeekerProfilePhoto = (body: FormData) =>
   request('/job-seeker/profile/photo', jobSeekerProfileResponseSchema, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body,
   });
 export const removeJobSeekerProfilePhoto = () =>
   request('/job-seeker/profile/photo', jobSeekerProfileResponseSchema, { method: 'DELETE' });

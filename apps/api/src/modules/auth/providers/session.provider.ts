@@ -1,13 +1,13 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import type { SessionResponse } from '@repo/contracts';
-import { SessionRepository } from '@/modules/auth/repositories/session.repository.js';
+import { PrismaSessionRepository } from '@/modules/auth/repositories/prisma-session.repository.js';
 import { TokenProvider } from './token.provider.js';
 import { createSessionResponse } from './session-response.js';
 
 @Injectable()
 export class SessionProvider {
   constructor(
-    private readonly sessions: SessionRepository,
+    private readonly sessions: PrismaSessionRepository,
     private readonly tokens: TokenProvider,
   ) {}
 

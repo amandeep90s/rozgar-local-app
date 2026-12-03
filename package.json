@@ -14,7 +14,6 @@
     "db:reset": "pnpm --filter @repo/db db:reset",
     "db:studio": "turbo run db:studio",
     "db:test": "turbo run db:test",
-    "db:seed-users": "pnpm --filter api seed:demo-users",
     "db:seed-demo-data": "pnpm --filter @repo/db db:seed && pnpm --filter api seed:demo-data",
     "prepare": "husky"
   },
@@ -31,7 +30,7 @@
     "turbo": "^2.11.13",
     "typescript": "7.0.2"
   },
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.25.1",
   "engines": {
     "node": ">=24"
   }

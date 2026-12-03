@@ -4,14 +4,36 @@ import { headers } from 'next/headers';
 import { API_V1_PREFIX } from '@repo/contracts';
 import { getAuthApiBaseUrl } from '@/lib/api-base-url';
 
-const uuidPathSegment = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const allowedApiPath = new RegExp(
-  `^/(?:auth/(?:google|me|login|register|forgot-password|reset-password|verify-email|resend-verification|refresh|logout|preferences)|admin/(?:dashboard|employer-verifications(?:/${uuidPathSegment}(?:/documents/${uuidPathSegment}(?:/access)?)?)?|jobs(?:/${uuidPathSegment}(?:/moderation)?)?|reports(?:/${uuidPathSegment})?|audit-logs)|employers/me(?:/(?:verification(?:/(?:documents(?:/${uuidPathSegment})?|submit))?|complete|jobs(?:/${uuidPathSegment}(?:/applications)?)?|applications/${uuidPathSegment}/status))?|job-seeker/(?:profile(?:/complete)?|skills|jobs/${uuidPathSegment}/applications|applications(?:/${uuidPathSegment}/withdraw)?|saved-jobs(?:/${uuidPathSegment})?)|jobs(?:/${uuidPathSegment}(?:/(?:publish|pause|close|fill))?)?|reports|notifications(?:/${uuidPathSegment}/read|/read-all)?|account-deletion(?:/(?:confirm|cancel))?|public/(?:jobs(?:/${uuidPathSegment})?|job-categories|skills))(?:\\?[^#]*)?$`,
-  'i',
-);
+const allowedApiNamespaces = new Set([
+  'account-deletion',
+  'admin',
+  'auth',
+  'employers',
+  'job-seeker',
+  'jobs',
+  'notifications',
+  'public',
+  'reports',
+]);
+const safePathSegment = /^[a-z\d][a-z\d._~-]*$/i;
+
+function isAllowedApiPath(path: string) {
+  if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\') || path.includes('#')) {
+    return false;
+  }
+
+  const [pathname = ''] = path.split('?', 2);
+  const segments = pathname.slice(1).split('/');
+  if (segments.some((segment) => !safePathSegment.test(segment))) {
+    return false;
+  }
+
+  const namespace = segments[0];
+  return namespace !== undefined && allowedApiNamespaces.has(namespace.toLowerCase());
+}
 
 export async function authApiFetch(path: string, init: RequestInit = {}) {
-  if (!allowedApiPath.test(path)) {
+  if (!isAllowedApiPath(path)) {
     throw new Error('Authentication API path is not an allowed endpoint');
   }
 

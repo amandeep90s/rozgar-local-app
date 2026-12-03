@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import type { RegistrationRequest } from '@repo/contracts';
-import { AuthAccountRepository } from '@/modules/auth/repositories/auth-account.repository.js';
+import { PrismaAuthAccountRepository } from '@/modules/auth/repositories/prisma-auth-account.repository.js';
 import { PasswordProvider } from './password.provider.js';
 import { TokenProvider } from './token.provider.js';
 import { VerificationMailProvider } from './verification-mail.provider.js';
@@ -11,7 +11,7 @@ const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 @Injectable()
 export class RegistrationProvider {
   constructor(
-    private readonly accounts: AuthAccountRepository,
+    private readonly accounts: PrismaAuthAccountRepository,
     private readonly passwords: PasswordProvider,
     private readonly tokens: TokenProvider,
     private readonly mail: VerificationMailProvider,

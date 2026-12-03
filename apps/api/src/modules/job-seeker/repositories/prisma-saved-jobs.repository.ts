@@ -4,7 +4,6 @@ import type { Prisma } from '@repo/db/generated';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import { publicJobEligibility } from '@/modules/employers/repositories/public-job-eligibility.js';
 import { SavedJobUnavailableError } from '@/modules/job-seeker/job-seeker-errors.js';
-import { SavedJobsRepository } from './saved-jobs.repository.js';
 
 const savedJobSelect = {
   jobId: true,
@@ -28,7 +27,7 @@ const savedJobSelect = {
 } satisfies Prisma.SavedJobSelect;
 
 @Injectable()
-export class PrismaSavedJobsRepository implements SavedJobsRepository {
+export class PrismaSavedJobsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async save(userId: string, jobId: string): Promise<SavedJobState> {

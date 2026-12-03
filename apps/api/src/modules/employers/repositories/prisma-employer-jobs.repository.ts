@@ -16,7 +16,6 @@ import {
   JobProfileIncompleteError,
   JobVerificationRequiredError,
 } from '@/modules/employers/employer-jobs-errors.js';
-import { EmployerJobsRepository } from './employer-jobs.repository.js';
 
 const jobSelect = {
   id: true,
@@ -133,7 +132,7 @@ function jobData(input: EmployerJobUpdate) {
 }
 
 @Injectable()
-export class PrismaEmployerJobsRepository implements EmployerJobsRepository {
+export class PrismaEmployerJobsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(userId: string, input: EmployerJobCreate): Promise<EmployerJobResponse> {

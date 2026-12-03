@@ -1,17 +1,16 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type {
-  JobSeekerPhotoUpload,
-  JobSeekerProfileUpdate,
-  JobSeekerSkillsQuery,
-} from '@repo/contracts';
-import { SeekerProfilePhotoStorage } from '@/infrastructure/storage/seeker-profile-photo-storage.js';
+import type { JobSeekerProfileUpdate, JobSeekerSkillsQuery } from '@repo/contracts';
+import {
+  SeekerProfilePhotoStorage,
+  type ProfilePhotoUpload,
+} from '@/infrastructure/storage/seeker-profile-photo-storage.js';
 import { mapJobSeekerRepositoryErrors } from '@/modules/job-seeker/job-seeker-errors.js';
-import { JobSeekerProfileRepository } from '@/modules/job-seeker/repositories/job-seeker-profile.repository.js';
+import { PrismaJobSeekerProfileRepository } from '@/modules/job-seeker/repositories/prisma-job-seeker-profile.repository.js';
 
 @Injectable()
 export class JobSeekerProfileService {
   constructor(
-    private readonly profiles: JobSeekerProfileRepository,
+    private readonly profiles: PrismaJobSeekerProfileRepository,
     private readonly photoStorage: SeekerProfilePhotoStorage,
   ) {}
 
@@ -33,9 +32,9 @@ export class JobSeekerProfileService {
     return mapJobSeekerRepositoryErrors(() => this.profiles.complete(userId));
   }
 
-  async uploadPhoto(userId: string, input: JobSeekerPhotoUpload) {
-    const uploaded = await this.photoStorage.upload({ userId, ...input });
-    let result: Awaited<ReturnType<JobSeekerProfileRepository['replacePhoto']>>;
+  async uploadPhoto(userId: string, file: ProfilePhotoUpload) {
+    const uploaded = await this.photoStorage.upload({ userId, file });
+    let result: Awaited<ReturnType<PrismaJobSeekerProfileRepository['replacePhoto']>>;
     try {
       result = await mapJobSeekerRepositoryErrors(() =>
         this.profiles.replacePhoto(userId, { url: uploaded.url, publicId: uploaded.publicId }),

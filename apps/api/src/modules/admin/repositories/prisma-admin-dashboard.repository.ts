@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { AdminDashboardResponse } from '@repo/contracts';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
-import { AdminDashboardRepository } from './admin-dashboard.repository.js';
 
 @Injectable()
-export class PrismaAdminDashboardRepository implements AdminDashboardRepository {
+export class PrismaAdminDashboardRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async getOverview(): Promise<AdminDashboardResponse> {

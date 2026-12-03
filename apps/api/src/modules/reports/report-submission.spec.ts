@@ -3,10 +3,30 @@ import { Test } from '@nestjs/testing';
 import { createReportSchema } from '@repo/contracts';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import { PrismaReportSubmissionRepository } from '@/modules/reports/repositories/prisma-report-submission.repository.js';
+import { ReportSubmissionService } from '@/modules/reports/services/report-submission.service.js';
 
 const jobId = '01900000-0000-7000-8000-000000000001';
 const employerId = '01900000-0000-7000-8000-000000000002';
 const reportId = '01900000-0000-7000-8000-000000000003';
+
+describe('ReportSubmissionService', () => {
+  it('uses the concrete repository provider and forwards the report', async () => {
+    const report = { id: reportId, status: 'OPEN', createdAt: '2026-01-01T00:00:00.000Z' };
+    const repository = { create: vi.fn().mockResolvedValue(report) };
+    const module = await Test.createTestingModule({
+      providers: [
+        ReportSubmissionService,
+        { provide: PrismaReportSubmissionRepository, useValue: repository },
+      ],
+    }).compile();
+    const input = { target: { type: 'JOB' as const, id: jobId }, reason: 'FAKE_JOB' as const };
+
+    await expect(module.get(ReportSubmissionService).create('reporter-id', input)).resolves.toEqual(
+      report,
+    );
+    expect(repository.create).toHaveBeenCalledWith('reporter-id', input);
+  });
+});
 
 describe('report submission validation', () => {
   it('requires one supported target and reason and limits optional details', () => {

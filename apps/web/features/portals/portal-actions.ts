@@ -7,7 +7,8 @@ import {
   employerJobUpdateSchema,
   jobSeekerSkillsQuerySchema,
   employerVerificationDocumentUploadSchema,
-  jobSeekerPhotoUploadSchema,
+  MAX_JOB_SEEKER_PHOTO_BYTES,
+  jobSeekerPhotoMimeTypes,
   createApplicationSchema,
   applicationPageQuerySchema,
   updateApplicationStatusSchema,
@@ -142,15 +143,22 @@ export async function saveJobSeekerProfileAction(input: unknown) {
 }
 
 export async function uploadJobSeekerProfilePhotoAction(input: unknown) {
-  const parsed = jobSeekerPhotoUploadSchema.safeParse(input);
-  if (!parsed.success) {
+  const photo = input instanceof FormData ? input.get('photo') : null;
+  if (
+    !(photo instanceof File) ||
+    !jobSeekerPhotoMimeTypes.some((type) => type === photo.type) ||
+    photo.size === 0 ||
+    photo.size > MAX_JOB_SEEKER_PHOTO_BYTES
+  ) {
     return {
       ok: false as const,
       status: 400,
-      message: parsed.error.issues[0]?.message ?? 'Choose a supported image up to 5 MiB.',
+      message: 'Choose a supported image up to 5 MiB.',
     };
   }
-  const result = await perform(() => uploadJobSeekerProfilePhoto(parsed.data));
+  const body = new FormData();
+  body.set('photo', photo);
+  const result = await perform(() => uploadJobSeekerProfilePhoto(body));
   if (result.ok) {
     revalidatePath('/job-seeker');
     revalidatePath('/employer');

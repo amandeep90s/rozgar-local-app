@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { ResendVerificationRequest } from '@repo/contracts';
-import { AuthAccountRepository } from '@/modules/auth/repositories/auth-account.repository.js';
+import { PrismaAuthAccountRepository } from '@/modules/auth/repositories/prisma-auth-account.repository.js';
 import { TokenProvider } from './token.provider.js';
 import { VerificationMailProvider } from './verification-mail.provider.js';
 
@@ -9,7 +9,7 @@ const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 @Injectable()
 export class EmailVerificationProvider {
   constructor(
-    private readonly accounts: AuthAccountRepository,
+    private readonly accounts: PrismaAuthAccountRepository,
     private readonly tokens: TokenProvider,
     private readonly mail: VerificationMailProvider,
   ) {}

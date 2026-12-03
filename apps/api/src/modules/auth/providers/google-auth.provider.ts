@@ -1,6 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import type { GoogleAuthRequest } from '@repo/contracts';
-import { GoogleAuthRepository } from '../repositories/google-auth.repository.js';
+import { PrismaGoogleAuthRepository } from '../repositories/prisma-google-auth.repository.js';
 import { GoogleIdentityProvider } from './google-identity.provider.js';
 import { createSessionResponse } from './session-response.js';
 import { SESSION_TTL_SECONDS, TokenProvider } from './token.provider.js';
@@ -9,7 +9,7 @@ import { SESSION_TTL_SECONDS, TokenProvider } from './token.provider.js';
 export class GoogleAuthProvider {
   constructor(
     private readonly google: GoogleIdentityProvider,
-    private readonly accounts: GoogleAuthRepository,
+    private readonly accounts: PrismaGoogleAuthRepository,
     private readonly tokens: TokenProvider,
   ) {}
 

@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { SavedJobsQuery } from '@repo/contracts';
 import { mapJobSeekerRepositoryErrors } from '@/modules/job-seeker/job-seeker-errors.js';
-import { SavedJobsRepository } from '@/modules/job-seeker/repositories/saved-jobs.repository.js';
+import { PrismaSavedJobsRepository } from '@/modules/job-seeker/repositories/prisma-saved-jobs.repository.js';
 
 @Injectable()
 export class SavedJobsService {
-  constructor(private readonly savedJobs: SavedJobsRepository) {}
+  constructor(private readonly savedJobs: PrismaSavedJobsRepository) {}
 
   save(userId: string, jobId: string) {
     return mapJobSeekerRepositoryErrors(() => this.savedJobs.save(userId, jobId));

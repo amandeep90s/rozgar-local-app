@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { CreateApplication, UpdateApplicationStatus } from '@repo/contracts';
 import { mapApplicationErrors } from '@/modules/applications/application-errors.js';
-import { ApplicationRepository } from '@/modules/applications/application.repository.js';
+import { PrismaApplicationRepository } from '@/modules/applications/prisma-application.repository.js';
 
 @Injectable()
 export class ApplicationService {
-  constructor(private readonly applications: ApplicationRepository) {}
+  constructor(private readonly applications: PrismaApplicationRepository) {}
 
   apply(userId: string, jobId: string, input: CreateApplication) {
     return mapApplicationErrors(() => this.applications.apply(userId, jobId, input));

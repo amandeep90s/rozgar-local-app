@@ -1,6 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { SessionRepository } from '@/modules/auth/repositories/session.repository.js';
+import { PrismaSessionRepository } from '@/modules/auth/repositories/prisma-session.repository.js';
 import { LoginProvider } from './login.provider.js';
 import { PasswordProvider } from './password.provider.js';
 import { TokenProvider } from './token.provider.js';
@@ -24,7 +24,7 @@ describe('LoginProvider', () => {
     const module = await Test.createTestingModule({
       providers: [
         LoginProvider,
-        { provide: SessionRepository, useValue: sessions },
+        { provide: PrismaSessionRepository, useValue: sessions },
         { provide: PasswordProvider, useValue: passwords },
         { provide: TokenProvider, useValue: tokens },
       ],

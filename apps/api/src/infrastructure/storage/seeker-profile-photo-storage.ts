@@ -1,15 +1,20 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { MAX_JOB_SEEKER_PHOTO_BYTES } from '@repo/contracts';
 
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const supportedTypes = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
 } as const;
 
+export type ProfilePhotoUpload = { buffer: Buffer; mimetype: string };
 type ProfilePhotoMimeType = keyof typeof supportedTypes;
+
+function isProfilePhotoMimeType(value: string): value is ProfilePhotoMimeType {
+  return Object.hasOwn(supportedTypes, value);
+}
 
 function isImageType(bytes: Buffer, mimeType: ProfilePhotoMimeType): boolean {
   if (mimeType === 'image/jpeg') {
@@ -31,21 +36,22 @@ export class SeekerProfilePhotoStorage {
 
   async upload(input: {
     userId: string;
-    mimeType: ProfilePhotoMimeType;
-    base64Data: string;
+    file: ProfilePhotoUpload;
   }): Promise<{ publicId: string; url: string }> {
-    const { cloudName, apiKey, apiSecret } = this.credentials();
-    const bytes = Buffer.from(input.base64Data, 'base64');
+    const { buffer: bytes, mimetype } = input.file;
     if (
       bytes.length === 0 ||
-      bytes.length > MAX_PHOTO_BYTES ||
-      !isImageType(bytes, input.mimeType)
+      bytes.length > MAX_JOB_SEEKER_PHOTO_BYTES ||
+      !isProfilePhotoMimeType(mimetype) ||
+      !isImageType(bytes, mimetype)
     ) {
       throw new BadRequestException(
         'Choose a valid JPEG, PNG, or WebP image no larger than 5 MiB.',
       );
     }
 
+    const mimeType = mimetype;
+    const { cloudName, apiKey, apiSecret } = this.credentials();
     const publicId = `rozgarlocal/seeker-profile-photos/${input.userId}/${randomUUID()}`;
     const timestamp = String(Math.floor(Date.now() / 1000));
     const transformation = 'c_fill,g_face,h_512,w_512,fl_force_strip';
@@ -65,7 +71,11 @@ export class SeekerProfilePhotoStorage {
     form.set('public_id', publicId);
     form.set('transformation', transformation);
     form.set('signature', signature);
-    form.set('file', `data:${input.mimeType};base64,${input.base64Data}`);
+    form.set(
+      'file',
+      new Blob([new Uint8Array(bytes)], { type: mimeType }),
+      `photo.${supportedTypes[mimeType]}`,
+    );
 
     let response: Response;
     try {
@@ -97,7 +107,7 @@ export class SeekerProfilePhotoStorage {
       throw new ServiceUnavailableException('The photo upload could not be confirmed.');
     }
 
-    const format = supportedTypes[input.mimeType];
+    const format = supportedTypes[mimeType];
     let secureUrl: URL | undefined;
     try {
       secureUrl = result?.secure_url ? new URL(result.secure_url) : undefined;

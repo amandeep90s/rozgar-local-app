@@ -1,11 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { EmployerProfileUpdate, EmployerVerificationDocumentUpload } from '@repo/contracts';
 import { mapEmployerRepositoryErrors } from '@/modules/employers/employer-errors.js';
-import { EmployerProfileRepository } from '@/modules/employers/repositories/employer-profile.repository.js';
+import { PrismaEmployerProfileRepository } from '@/modules/employers/repositories/prisma-employer-profile.repository.js';
 
 @Injectable()
 export class EmployerProfileService {
-  constructor(private readonly profiles: EmployerProfileRepository) {}
+  constructor(private readonly profiles: PrismaEmployerProfileRepository) {}
 
   async findByUserId(userId: string) {
     const profile = await this.profiles.findByUserId(userId);

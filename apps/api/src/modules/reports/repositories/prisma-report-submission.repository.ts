@@ -3,10 +3,9 @@ import type { CreateReport, ReportSubmissionResponse } from '@repo/contracts';
 import type { Prisma } from '@repo/db/generated';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import { publicJobEligibility } from '@/modules/employers/repositories/public-job-eligibility.js';
-import { ReportSubmissionRepository } from './report-submission.repository.js';
 
 @Injectable()
-export class PrismaReportSubmissionRepository implements ReportSubmissionRepository {
+export class PrismaReportSubmissionRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(reporterId: string, input: CreateReport): Promise<ReportSubmissionResponse> {

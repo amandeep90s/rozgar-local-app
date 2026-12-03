@@ -2,11 +2,13 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import {
   jobSeekerProfileUpdateSchema,
+  jobSeekerPhotoMimeTypes,
+  MAX_JOB_SEEKER_PHOTO_BYTES,
   type JobSeekerProfileResponse,
   type JobSeekerSkillsResponse,
 } from '@repo/contracts';
@@ -43,23 +45,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-const supportedPhotoTypes = ['image/jpeg', 'image/png', 'image/webp'] as const;
-
-async function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-      const base64 = result.split(',')[1];
-      if (base64) resolve(base64);
-      else reject(new Error('Invalid image data'));
-    };
-    reader.onerror = () => reject(reader.error ?? new Error('Unable to read image'));
-    reader.readAsDataURL(file);
-  });
-}
-
 export function JobSeekerProfileForm({
   profile,
   skillCatalog,
@@ -70,6 +55,7 @@ export function JobSeekerProfileForm({
   const t = useTranslations('Portal');
   const state = usePortalSubmit();
   const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
   const [photoConsent, setPhotoConsent] = useState(false);
   const [photoError, setPhotoError] = useState('');
   const [removePhotoOpen, setRemovePhotoOpen] = useState(false);
@@ -114,17 +100,13 @@ export function JobSeekerProfileForm({
   async function uploadPhoto() {
     if (!selectedPhoto || !photoConsent) return;
     setPhotoError('');
-    try {
-      const base64Data = await fileToBase64(selectedPhoto);
-      const result = await state.submit(() =>
-        uploadJobSeekerProfilePhotoAction({
-          mimeType: selectedPhoto.type as (typeof supportedPhotoTypes)[number],
-          base64Data,
-        }),
-      );
-      if (result) setSelectedPhoto(null);
-    } catch {
-      setPhotoError(t('profilePhotoReadFailed'));
+    const body = new FormData();
+    body.set('photo', selectedPhoto);
+    const result = await state.submit(() => uploadJobSeekerProfilePhotoAction(body));
+    if (result) {
+      setSelectedPhoto(null);
+      setPhotoConsent(false);
+      if (photoInput.current) photoInput.current.value = '';
     }
   }
 
@@ -205,6 +187,7 @@ export function JobSeekerProfileForm({
           </label>
           <Input
             id="seeker-profile-photo"
+            ref={photoInput}
             type="file"
             accept="image/jpeg,image/png,image/webp"
             disabled={state.busy}
@@ -214,9 +197,9 @@ export function JobSeekerProfileForm({
               setPhotoError('');
               if (
                 file &&
-                (!supportedPhotoTypes.includes(file.type as (typeof supportedPhotoTypes)[number]) ||
+                (!jobSeekerPhotoMimeTypes.some((type) => type === file.type) ||
                   file.size === 0 ||
-                  file.size > MAX_PHOTO_BYTES)
+                  file.size > MAX_JOB_SEEKER_PHOTO_BYTES)
               ) {
                 setSelectedPhoto(null);
                 setPhotoError(t('profilePhotoInvalid'));

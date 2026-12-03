@@ -2,11 +2,11 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { AdminReportQuery, AdminReportUpdate } from '@repo/contracts';
 import type { AdminActionContext } from '@/modules/admin/admin-context.js';
 import { mapAdminRepositoryErrors } from '@/modules/admin/admin-errors.js';
-import { ReportReviewRepository } from '@/modules/admin/repositories/report-review.repository.js';
+import { PrismaReportReviewRepository } from '@/modules/admin/repositories/prisma-report-review.repository.js';
 
 @Injectable()
 export class ReportReviewAdminService {
-  constructor(private readonly reports: ReportReviewRepository) {}
+  constructor(private readonly reports: PrismaReportReviewRepository) {}
 
   list(query: AdminReportQuery) {
     return this.reports.list(query);

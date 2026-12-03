@@ -13,7 +13,6 @@ import {
   JobSeekerProfileIncompleteError,
   JobSeekerProfileNotFoundError,
 } from '@/modules/job-seeker/job-seeker-errors.js';
-import { JobSeekerProfileRepository } from './job-seeker-profile.repository.js';
 
 const profileSelect = {
   id: true,
@@ -55,7 +54,7 @@ function toResponse(profile: ProfileRecord): JobSeekerProfileResponse {
 }
 
 @Injectable()
-export class PrismaJobSeekerProfileRepository implements JobSeekerProfileRepository {
+export class PrismaJobSeekerProfileRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async listSkills(query: JobSeekerSkillsQuery): Promise<JobSeekerSkillsResponse> {

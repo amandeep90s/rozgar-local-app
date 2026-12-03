@@ -143,7 +143,7 @@ test('switches languages, preserves the URL, and remembers the selection', async
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
 
-test('terms and privacy drafts show product-specific sections in all supported languages', async ({
+test('terms and privacy show product-specific sections and pending review in all supported languages', async ({
   page,
   context,
 }) => {
@@ -153,6 +153,7 @@ test('terms and privacy drafts show product-specific sections in all supported l
       terms: 'Job seekers and employers',
       privacy: 'Profile and contact visibility',
       draft: 'Draft policy',
+      review: 'Legal review',
       termsDetail: 'Withdrawal is final',
       privacyDetail: 'Uploaded seeker photos are public Cloudinary images',
     },
@@ -161,6 +162,7 @@ test('terms and privacy drafts show product-specific sections in all supported l
       terms: 'नौकरी खोजने वाले और नियोक्ता',
       privacy: 'प्रोफ़ाइल और संपर्क दृश्यता',
       draft: 'नीति का मसौदा',
+      review: 'कानूनी समीक्षा',
       termsDetail: 'वापसी अंतिम है',
       privacyDetail: 'अपलोड की गई फ़ोटो Cloudinary पर सार्वजनिक होती है',
     },
@@ -169,6 +171,7 @@ test('terms and privacy drafts show product-specific sections in all supported l
       terms: 'ਨੌਕਰੀ ਲੱਭਣ ਵਾਲੇ ਅਤੇ ਰੁਜ਼ਗਾਰਦਾਤਾ',
       privacy: 'ਪ੍ਰੋਫਾਈਲ ਅਤੇ ਸੰਪਰਕ ਦੀ ਦਿੱਖ',
       draft: 'ਨੀਤੀ ਦਾ ਮਸੌਦਾ',
+      review: 'ਕਾਨੂੰਨੀ ਸਮੀਖਿਆ',
       termsDetail: 'ਵਾਪਸੀ ਅੰਤਿਮ ਹੈ',
       privacyDetail: 'ਅੱਪਲੋਡ ਕੀਤੀਆਂ ਫੋਟੋਆਂ Cloudinary ਉੱਤੇ ਜਨਤਕ ਹਨ',
     },
@@ -182,8 +185,8 @@ test('terms and privacy drafts show product-specific sections in all supported l
     ] as const) {
       await page.goto(path);
       await expect(page.getByRole('heading', { name: new RegExp(heading) })).toBeVisible();
-      await expect(page.getByText(locale.draft, { exact: false })).toBeVisible();
-      await expect(page.getByRole('note')).toBeVisible();
+      await expect(page.getByText(locale.draft, { exact: false })).toHaveCount(0);
+      await expect(page.getByRole('note')).toContainText(locale.review);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       ).toBe(true);
