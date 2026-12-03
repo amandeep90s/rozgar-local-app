@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { PasswordRecoveryRepository } from '@/modules/auth/repositories/password-recovery.repository.js';
+import { PrismaPasswordRecoveryRepository } from '@/modules/auth/repositories/prisma-password-recovery.repository.js';
 import { PasswordProvider } from './password.provider.js';
 import { PasswordRecoveryProvider } from './password-recovery.provider.js';
 import { TokenProvider } from './token.provider.js';
@@ -22,7 +22,7 @@ describe('PasswordRecoveryProvider', () => {
     const module = await Test.createTestingModule({
       providers: [
         PasswordRecoveryProvider,
-        { provide: PasswordRecoveryRepository, useValue: recovery },
+        { provide: PrismaPasswordRecoveryRepository, useValue: recovery },
         { provide: PasswordProvider, useValue: passwords },
         { provide: TokenProvider, useValue: tokens },
         { provide: VerificationMailProvider, useValue: mail },

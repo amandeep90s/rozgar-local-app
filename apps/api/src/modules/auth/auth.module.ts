@@ -3,14 +3,10 @@ import { JwtModule } from '@nestjs/jwt';
 import { MailModule } from '@/infrastructure/mail/mail.module.js';
 import { AuthService } from '@/modules/auth/services/auth.service.js';
 import { DatabaseModule } from '@/infrastructure/database/database.module.js';
-import { AuthAccountRepository } from './repositories/auth-account.repository.js';
-import { GoogleAuthRepository } from './repositories/google-auth.repository.js';
 import { PrismaGoogleAuthRepository } from './repositories/prisma-google-auth.repository.js';
-import { PasswordRecoveryRepository } from './repositories/password-recovery.repository.js';
 import { PrismaAuthAccountRepository } from './repositories/prisma-auth-account.repository.js';
 import { PrismaPasswordRecoveryRepository } from './repositories/prisma-password-recovery.repository.js';
 import { PrismaSessionRepository } from './repositories/prisma-session.repository.js';
-import { SessionRepository } from './repositories/session.repository.js';
 import { EmailVerificationProvider } from './providers/email-verification.provider.js';
 import { LoginProvider } from './providers/login.provider.js';
 import { GoogleAuthProvider } from './providers/google-auth.provider.js';
@@ -38,10 +34,10 @@ import { AuthController } from './auth.controller.js';
     TokenProvider,
     PasswordRecoveryProvider,
     VerificationMailProvider,
-    { provide: AuthAccountRepository, useClass: PrismaAuthAccountRepository },
-    { provide: GoogleAuthRepository, useClass: PrismaGoogleAuthRepository },
-    { provide: SessionRepository, useClass: PrismaSessionRepository },
-    { provide: PasswordRecoveryRepository, useClass: PrismaPasswordRecoveryRepository },
+    PrismaAuthAccountRepository,
+    PrismaGoogleAuthRepository,
+    PrismaSessionRepository,
+    PrismaPasswordRecoveryRepository,
   ],
   exports: [AuthService, PasswordProvider, GoogleIdentityProvider, TokenProvider],
 })

@@ -1,5 +1,6 @@
 import {
   Controller,
+  BadRequestException,
   Delete,
   Get,
   Header,
@@ -11,13 +12,16 @@ import {
   Req,
   StandardSchemaValidationPipe,
   UseGuards,
+  UseInterceptors,
   UsePipes,
+  UploadedFile,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import {
   jobSeekerProfileUpdateSchema,
-  jobSeekerPhotoUploadSchema,
+  MAX_JOB_SEEKER_PHOTO_BYTES,
   jobSeekerSkillsQuerySchema,
   applicationPageQuerySchema,
   createApplicationSchema,
@@ -30,10 +34,10 @@ import {
   savedJobStateSchema,
   type CreateApplication,
   type JobSeekerProfileUpdate,
-  type JobSeekerPhotoUpload,
   type JobSeekerSkillsQuery,
   type SavedJobsQuery,
 } from '@repo/contracts';
+import type { ProfilePhotoUpload } from '@/infrastructure/storage/seeker-profile-photo-storage.js';
 import type { JobSeekerRequest } from '@/modules/job-seeker/job-seeker-context.js';
 import { JobSeekerAuthGuard } from '@/modules/job-seeker/guards/job-seeker-auth.guard.js';
 import { JobSeekerProfileService } from '@/modules/job-seeker/services/job-seeker-profile.service.js';
@@ -85,13 +89,27 @@ export class JobSeekerProfileController {
   @Post('profile/photo')
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      limits: { fileSize: MAX_JOB_SEEKER_PHOTO_BYTES, files: 1, fields: 0 },
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['photo'],
+      properties: { photo: { type: 'string', format: 'binary' } },
+    },
+  })
   @ApiZodResponse(jobSeekerProfileResponseSchema)
   @Header('Cache-Control', 'no-store')
   uploadPhoto(
-    @ApiValidatedBody(jobSeekerPhotoUploadSchema) input: JobSeekerPhotoUpload,
+    @UploadedFile() file: ProfilePhotoUpload | undefined,
     @Req() request: JobSeekerRequest,
   ) {
-    return this.profiles.uploadPhoto(request.user.id, input);
+    if (!file) throw new BadRequestException('Choose a profile photo to upload.');
+    return this.profiles.uploadPhoto(request.user.id, file);
   }
 
   @Delete('profile/photo')

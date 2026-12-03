@@ -2,12 +2,17 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@repo/db/generated';
 import type { PreferredLanguage } from '@repo/contracts';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
-import { AuthAccountRepository, type RegistrationAccount } from './auth-account.repository.js';
+
+type RegistrationAccount = {
+  id: string;
+  emailVerifiedAt: Date | null;
+  status: string;
+};
 
 class InvalidVerificationTokenError extends Error {}
 
 @Injectable()
-export class PrismaAuthAccountRepository implements AuthAccountRepository {
+export class PrismaAuthAccountRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async findOrCreateRegistrationAccount(input: {

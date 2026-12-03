@@ -15,7 +15,6 @@ import {
   ApplicationStatusTransitionError,
   ApplicationWithdrawNotAllowedError,
 } from '@/modules/applications/application-errors.js';
-import { ApplicationRepository } from '@/modules/applications/application.repository.js';
 import { publicJobEligibility } from '@/modules/employers/repositories/public-job-eligibility.js';
 import { enqueueNotifications } from '@/modules/notifications/notification-outbox.js';
 
@@ -153,7 +152,7 @@ const employerTransitions: Record<string, readonly string[]> = {
 const seekerWithdrawableStatuses = ['APPLIED', 'REVIEWING'] as const;
 
 @Injectable()
-export class PrismaApplicationRepository implements ApplicationRepository {
+export class PrismaApplicationRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async apply(userId: string, jobId: string, input: CreateApplication) {

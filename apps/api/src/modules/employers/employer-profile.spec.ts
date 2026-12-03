@@ -3,6 +3,7 @@ import type { ExecutionContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import {
   employerProfileUpdateSchema,
+  employerVerificationDocumentListResponseSchema,
   employerVerificationDocumentUploadSchema,
   registrationRequestSchema,
 } from '@repo/contracts';
@@ -13,10 +14,11 @@ import {
   EmployerProfileIncompleteError,
 } from '@/modules/employers/employer-errors.js';
 import { EmployerAuthGuard } from '@/modules/employers/guards/employer-auth.guard.js';
-import { EmployerProfileRepository } from '@/modules/employers/repositories/employer-profile.repository.js';
 import { PrismaEmployerProfileRepository } from '@/modules/employers/repositories/prisma-employer-profile.repository.js';
 import { EmployerProfileService } from '@/modules/employers/services/employer-profile.service.js';
 import { PrivateDocumentStorage } from '@/infrastructure/storage/private-document-storage.js';
+import { EmployerProfileController } from '@/modules/employers/employer-profile.controller.js';
+import type { EmployerRequest } from '@/modules/employers/employer-context.js';
 
 describe('employer request validation', () => {
   it('accepts employer registration but rejects public admin registration', () => {
@@ -68,6 +70,40 @@ describe('employer request validation', () => {
         base64Data: 'AAAA',
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('EmployerProfileController document availability', () => {
+  const profiles = { listDocuments: vi.fn() };
+  const storage = { uploadsEnabled: vi.fn() };
+  const request = { user: { id: 'user-id' } } as EmployerRequest;
+  let controller: EmployerProfileController;
+
+  beforeEach(async () => {
+    vi.resetAllMocks();
+    const module = await Test.createTestingModule({
+      controllers: [EmployerProfileController],
+      providers: [
+        { provide: EmployerProfileService, useValue: profiles },
+        { provide: PrivateDocumentStorage, useValue: storage },
+        { provide: AuthService, useValue: {} },
+        { provide: PrismaService, useValue: {} },
+      ],
+    }).compile();
+    controller = module.get(EmployerProfileController);
+  });
+
+  it.each([false, true])('reports upload availability as %s', async (enabled) => {
+    profiles.listDocuments.mockResolvedValue([]);
+    storage.uploadsEnabled.mockReturnValue(enabled);
+
+    const response = await controller.documents(request);
+
+    expect(employerVerificationDocumentListResponseSchema.parse(response)).toEqual({
+      documents: [],
+      uploadsEnabled: enabled,
+    });
+    expect(profiles.listDocuments).toHaveBeenCalledWith('user-id');
   });
 });
 
@@ -492,7 +528,7 @@ describe('EmployerProfileService', () => {
       providers: [
         EmployerProfileService,
         {
-          provide: EmployerProfileRepository,
+          provide: PrismaEmployerProfileRepository,
           useValue: { complete: vi.fn().mockRejectedValue(new EmployerProfileIncompleteError()) },
         },
       ],

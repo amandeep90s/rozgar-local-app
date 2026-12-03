@@ -44,9 +44,7 @@ export async function LegalDocument({ kind }: { kind: LegalDocumentKind }) {
         </Link>
 
         <header className="mb-8">
-          <p className="mb-3 text-sm font-semibold tracking-wide text-auth-primary">
-            RozgarLocal · {t('placeholderLabel')}
-          </p>
+          <p className="mb-3 text-sm font-semibold tracking-wide text-auth-primary">RozgarLocal</p>
           <h1 className="text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
             {t(isTerms ? 'terms.title' : 'privacy.title')}
           </h1>
@@ -59,7 +57,7 @@ export async function LegalDocument({ kind }: { kind: LegalDocumentKind }) {
           role="note"
           className="mb-8 rounded-2xl border border-auth-primary/20 bg-auth-primary/5 px-5 py-4 text-sm leading-6"
         >
-          {t('placeholderNotice')}
+          {t('legalReviewNotice')}
         </aside>
 
         <div className="divide-y divide-auth-border rounded-3xl border border-auth-border bg-auth-surface px-6 sm:px-9">

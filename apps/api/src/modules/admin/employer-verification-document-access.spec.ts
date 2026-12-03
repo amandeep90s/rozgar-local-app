@@ -2,7 +2,6 @@ import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import { PrivateDocumentStorage } from '@/infrastructure/storage/private-document-storage.js';
-import { EmployerVerificationRepository } from '@/modules/admin/repositories/employer-verification.repository.js';
 import { PrismaEmployerVerificationRepository } from '@/modules/admin/repositories/prisma-employer-verification.repository.js';
 import { EmployerVerificationAdminService } from '@/modules/admin/services/employer-verification-admin.service.js';
 
@@ -24,7 +23,7 @@ describe('admin employer document access', () => {
     const module = await Test.createTestingModule({
       providers: [
         EmployerVerificationAdminService,
-        { provide: EmployerVerificationRepository, useClass: PrismaEmployerVerificationRepository },
+        PrismaEmployerVerificationRepository,
         { provide: PrismaService, useValue: prisma },
         { provide: PrivateDocumentStorage, useValue: storage },
       ],

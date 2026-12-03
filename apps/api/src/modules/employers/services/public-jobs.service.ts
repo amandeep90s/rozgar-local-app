@@ -1,10 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { PublicJobsQuery, PublicSkillsQuery } from '@repo/contracts';
-import { PublicJobsRepository } from '@/modules/employers/repositories/public-jobs.repository.js';
+import { PrismaPublicJobsRepository } from '@/modules/employers/repositories/prisma-public-jobs.repository.js';
 
 @Injectable()
 export class PublicJobsService {
-  constructor(private readonly jobs: PublicJobsRepository) {}
+  constructor(private readonly jobs: PrismaPublicJobsRepository) {}
 
   list(query: PublicJobsQuery) {
     return this.jobs.list(query);

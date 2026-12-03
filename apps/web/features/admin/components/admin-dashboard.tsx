@@ -117,11 +117,11 @@ export function AdminDashboard({ initialData }: { initialData: AdminDashboardRes
             key={title}
             className="relative min-h-40 border border-auth-border/80 transition duration-200 [--card-spacing:--spacing(5)] before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-auth-primary/30 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-auth-foreground/5"
           >
-            <CardHeader className="flex grid-cols-[1fr_auto] items-center">
-              <CardTitle className="text-sm font-semibold text-auth-muted">{title}</CardTitle>
+            <CardHeader className="flex grid-cols-[1fr_auto] items-center gap-4">
               <span className="flex size-10 items-center justify-center rounded-lg bg-auth-primary/10 text-auth-primary ring-1 ring-auth-primary/10">
-                <Icon className="size-[1.125rem]" aria-hidden="true" />
+                <Icon className="size-4.5" aria-hidden="true" />
               </span>
+              <CardTitle className="text-sm font-semibold text-auth-muted">{title}</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-4xl font-semibold tracking-tight text-auth-foreground tabular-nums">
@@ -134,7 +134,7 @@ export function AdminDashboard({ initialData }: { initialData: AdminDashboardRes
       </div>
 
       <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1.6fr)_minmax(22rem,0.8fr)]">
-        <Card className="py-0">
+        <Card className="gap-0 py-0">
           <CardHeader className="border-b border-auth-border/70 py-5">
             <CardTitle className="flex items-center gap-2">
               <span className="flex size-9 items-center justify-center rounded-lg bg-auth-primary/10 text-auth-primary">

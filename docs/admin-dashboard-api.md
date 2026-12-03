@@ -49,7 +49,23 @@ Status changes are audited; the reporter is notified when a report is resolved.
 
 - `GET /admin/users` lists active and suspended seeker and employer accounts with pagination.
 - `PATCH /admin/users/:id/suspension` accepts `SUSPEND` or `REACTIVATE` with a required reason. Admin accounts cannot be targeted. Suspension revokes sessions and hides published jobs while preserving their moderation status; eligible jobs become visible again after reactivation.
-- New suspensions are disabled by default using `ADMIN_USER_SUSPENSION_ENABLED=false`; do not enable them until database concurrency, authorization, and end-to-end testing are complete. Reactivation remains available to avoid trapping suspended accounts.
+- New suspensions are disabled by default using `ADMIN_USER_SUSPENSION_ENABLED=false`. Set it to `true` only in an isolated test environment to perform the checks below; do not enable it outside testing until database concurrency, authorization, and end-to-end testing are complete. Reactivation remains available to avoid trapping suspended accounts.
+
+On a validation machine, use a disposable database and test accounts. Keep the
+flag disabled outside the test environment until validation is complete:
+
+- With the flag off, verify suspension is rejected without changing account
+  status and that reactivation remains available.
+- With the flag on, verify only admins can suspend seekers or employers, admin
+  accounts cannot be targeted, existing sessions are revoked, and each
+  successful change records its reason in the audit log.
+- For an employer with published jobs, verify suspension hides those jobs from
+  public discovery and prevents new applications; reactivation restores only
+  eligible jobs and does not restore revoked sessions.
+- Send concurrent suspension requests for the same active account and verify
+  only one succeeds, with one corresponding audit event. Exercise suspension
+  concurrently with job publication and application attempts, and verify the
+  final visibility and access restrictions match the account's final state.
 
 Admins cannot change user roles.
 

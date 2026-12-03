@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { ForgotPasswordRequest, ResetPasswordRequest } from '@repo/contracts';
-import { PasswordRecoveryRepository } from '@/modules/auth/repositories/password-recovery.repository.js';
+import { PrismaPasswordRecoveryRepository } from '@/modules/auth/repositories/prisma-password-recovery.repository.js';
 import { PasswordProvider } from './password.provider.js';
 import { TokenProvider } from './token.provider.js';
 import { VerificationMailProvider } from './verification-mail.provider.js';
@@ -10,7 +10,7 @@ const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 @Injectable()
 export class PasswordRecoveryProvider {
   constructor(
-    private readonly passwordRecovery: PasswordRecoveryRepository,
+    private readonly passwordRecovery: PrismaPasswordRecoveryRepository,
     private readonly passwords: PasswordProvider,
     private readonly tokens: TokenProvider,
     private readonly mail: VerificationMailProvider,

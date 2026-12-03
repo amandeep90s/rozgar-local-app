@@ -7,16 +7,11 @@ import {
   BriefcaseBusiness,
   Building2,
   MapPin,
-  Search,
   Sparkles,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { getTranslations } from 'next-intl/server';
 import { publicJobSearchPageHref } from '../public-job-search-query';
-import { JobSearchLocationFields } from './job-search-location-fields';
+import { PublicJobSearchFilters } from './public-job-search-filters';
 
 type Category = { id: string; name: string; slug: string };
 
@@ -35,7 +30,6 @@ export async function PublicJobSearch({
 }) {
   const t = await getTranslations('PublicJobs.search');
   const detailT = await getTranslations('PublicJobs.detail');
-  const searchValues = new URLSearchParams(currentQuery);
   const previousHref = publicJobSearchPageHref(currentQuery, initialResult.pageInfo.page - 1);
   const nextHref = publicJobSearchPageHref(currentQuery, initialResult.pageInfo.page + 1);
 
@@ -60,119 +54,13 @@ export async function PublicJobSearch({
           </h1>
         </div>
 
-        <form
-          method="get"
-          className="mt-7 rounded-3xl border border-white/60 bg-auth-surface p-4 text-auth-foreground shadow-2xl shadow-emerald-950/15 sm:p-5 lg:mt-9 lg:p-6"
-        >
-          <div className="grid gap-4 md:grid-cols-6 lg:grid-cols-12">
-            <label className="grid gap-1.5 md:col-span-3 lg:col-span-5">
-              <span className="text-xs font-semibold text-auth-muted">{t('keyword')}</span>
-              <InputGroup className="h-11 rounded-xl border-auth-border bg-auth-canvas/50">
-                <InputGroupInput
-                  name="keyword"
-                  placeholder={t('keywordPlaceholder')}
-                  defaultValue={searchValues.get('keyword') ?? ''}
-                  className="h-11 text-auth-foreground placeholder:text-auth-muted"
-                />
-                <InputGroupAddon className="text-auth-muted">
-                  <Search className="size-4" aria-hidden="true" />
-                </InputGroupAddon>
-              </InputGroup>
-            </label>
-            <div className="grid gap-4 sm:grid-cols-2 md:col-span-6 lg:col-span-4">
-              <JobSearchLocationFields
-                initialStateName={initialStateName}
-                initialCityName={initialCityName}
-              />
-            </div>
-            <label className="grid gap-1.5 md:col-span-3 lg:col-span-3">
-              <span className="text-xs font-semibold text-auth-muted">{t('employmentType')}</span>
-              <NativeSelect
-                name="employmentType"
-                className="w-full **:data-[slot=native-select]:h-11 **:data-[slot=native-select]:rounded-xl **:data-[slot=native-select]:border-auth-border **:data-[slot=native-select]:bg-auth-canvas/50"
-                defaultValue={searchValues.get('employmentType') ?? ''}
-              >
-                <NativeSelectOption value="">{t('anyEmploymentType')}</NativeSelectOption>
-                {(
-                  [
-                    'FULL_TIME',
-                    'PART_TIME',
-                    'CONTRACT',
-                    'TEMPORARY',
-                    'DAILY_WAGE',
-                    'APPRENTICESHIP',
-                    'INTERNSHIP',
-                    'FREELANCE',
-                  ] as const
-                ).map((value) => (
-                  <NativeSelectOption key={value} value={value}>
-                    {t(`employmentTypes.${value}`)}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </label>
-            <label className="grid gap-1.5 md:col-span-3 lg:col-span-4">
-              <span className="text-xs font-semibold text-auth-muted">{t('category')}</span>
-              <NativeSelect
-                name="categoryId"
-                className="w-full **:data-[slot=native-select]:h-11 **:data-[slot=native-select]:rounded-xl **:data-[slot=native-select]:border-auth-border **:data-[slot=native-select]:bg-auth-canvas/50"
-                defaultValue={searchValues.get('categoryId') ?? ''}
-              >
-                <NativeSelectOption value="">{t('allCategories')}</NativeSelectOption>
-                {categories.map((category) => (
-                  <NativeSelectOption key={category.id} value={category.id}>
-                    {category.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </label>
-            <label className="grid gap-1.5 md:col-span-3 lg:col-span-2">
-              <span className="text-xs font-semibold text-auth-muted">{t('minimumSalary')}</span>
-              <Input
-                name="salaryMin"
-                type="number"
-                min="0"
-                placeholder={t('minimumSalary')}
-                defaultValue={searchValues.get('salaryMin') ?? ''}
-                className="h-11 rounded-xl border-auth-border bg-auth-canvas/50"
-              />
-            </label>
-            <label className="grid gap-1.5 md:col-span-3 lg:col-span-2">
-              <span className="text-xs font-semibold text-auth-muted">{t('maximumSalary')}</span>
-              <Input
-                name="salaryMax"
-                type="number"
-                min="0"
-                placeholder={t('maximumSalary')}
-                defaultValue={searchValues.get('salaryMax') ?? ''}
-                className="h-11 rounded-xl border-auth-border bg-auth-canvas/50"
-              />
-            </label>
-            <label className="grid gap-1.5 md:col-span-3 lg:col-span-2">
-              <span className="text-xs font-semibold text-auth-muted">{t('sort')}</span>
-              <NativeSelect
-                name="sort"
-                className="w-full **:data-[slot=native-select]:h-11 **:data-[slot=native-select]:rounded-xl **:data-[slot=native-select]:border-auth-border **:data-[slot=native-select]:bg-auth-canvas/50"
-                defaultValue={searchValues.get('sort') ?? 'NEWEST'}
-              >
-                {(['NEWEST', 'OLDEST', 'SALARY_LOW', 'SALARY_HIGH'] as const).map((value) => (
-                  <NativeSelectOption key={value} value={value}>
-                    {t(`sortOptions.${value}`)}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </label>
-            <div className="flex items-end md:col-span-6 lg:col-span-2">
-              <Button
-                type="submit"
-                className="h-11 w-full rounded-xl bg-auth-primary text-auth-primary-foreground shadow-md shadow-auth-primary/15 hover:bg-auth-primary-hover"
-              >
-                <Search className="size-4" aria-hidden="true" />
-                {t('search')}
-              </Button>
-            </div>
-          </div>
-        </form>
+        <PublicJobSearchFilters
+          key={currentQuery}
+          categories={categories}
+          currentQuery={currentQuery}
+          initialStateName={initialStateName}
+          initialCityName={initialCityName}
+        />
       </section>
 
       <section className="mt-8 sm:mt-10">

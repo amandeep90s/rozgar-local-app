@@ -16,7 +16,6 @@ import {
   EmployerVerificationSubmissionError,
 } from '@/modules/employers/employer-errors.js';
 import { PrivateDocumentStorage } from '@/infrastructure/storage/private-document-storage.js';
-import { EmployerProfileRepository } from './employer-profile.repository.js';
 
 const profileSelect = {
   id: true,
@@ -71,7 +70,7 @@ function toResponse(profile: ProfileRecord): EmployerProfileResponse {
 }
 
 @Injectable()
-export class PrismaEmployerProfileRepository implements EmployerProfileRepository {
+export class PrismaEmployerProfileRepository {
   constructor(
     private readonly prisma: PrismaService,
     private readonly documentStorage: PrivateDocumentStorage,

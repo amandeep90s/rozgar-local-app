@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { createHash } from 'node:crypto';
-import { AuthAccountRepository } from '@/modules/auth/repositories/auth-account.repository.js';
+import { PrismaAuthAccountRepository } from '@/modules/auth/repositories/prisma-auth-account.repository.js';
 import { PasswordProvider } from './password.provider.js';
 import { RegistrationProvider } from './registration.provider.js';
 import { TokenProvider } from './token.provider.js';
@@ -25,7 +25,7 @@ describe('RegistrationProvider', () => {
     const module = await Test.createTestingModule({
       providers: [
         RegistrationProvider,
-        { provide: AuthAccountRepository, useValue: accounts },
+        { provide: PrismaAuthAccountRepository, useValue: accounts },
         { provide: PasswordProvider, useValue: passwords },
         { provide: TokenProvider, useValue: tokens },
         { provide: VerificationMailProvider, useValue: mail },

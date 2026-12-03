@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
-import {
-  type LoginAccount,
-  type RefreshTokenOwner,
-  SessionRepository,
-} from './session.repository.js';
+import type { LoginAccount } from '@/modules/auth/auth.types.js';
+
+type RefreshTokenOwner = {
+  sessionId: string;
+  userId: string;
+};
 
 @Injectable()
-export class PrismaSessionRepository implements SessionRepository {
+export class PrismaSessionRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   findLoginAccount(email: string): Promise<LoginAccount | null> {

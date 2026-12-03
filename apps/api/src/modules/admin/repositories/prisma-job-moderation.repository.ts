@@ -11,10 +11,9 @@ import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import type { AdminActionContext } from '@/modules/admin/admin-context.js';
 import { AdminRecordNotFoundError, AdminStateConflictError } from '@/modules/admin/admin-errors.js';
 import { enqueueNotifications } from '@/modules/notifications/notification-outbox.js';
-import { JobModerationRepository } from './job-moderation.repository.js';
 
 @Injectable()
-export class PrismaJobModerationRepository implements JobModerationRepository {
+export class PrismaJobModerationRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(query: AdminJobModerationQuery): Promise<AdminJobListResponse> {

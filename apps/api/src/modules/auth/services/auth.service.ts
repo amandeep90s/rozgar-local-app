@@ -8,7 +8,7 @@ import type {
   RegistrationRequest,
   ResetPasswordRequest,
 } from '@repo/contracts';
-import { AuthAccountRepository } from '@/modules/auth/repositories/auth-account.repository.js';
+import { PrismaAuthAccountRepository } from '@/modules/auth/repositories/prisma-auth-account.repository.js';
 import { EmailVerificationProvider } from '@/modules/auth/providers/email-verification.provider.js';
 import { LoginProvider } from '@/modules/auth/providers/login.provider.js';
 import { GoogleAuthProvider } from '@/modules/auth/providers/google-auth.provider.js';
@@ -19,7 +19,7 @@ import { SessionProvider } from '@/modules/auth/providers/session.provider.js';
 @Injectable()
 export class AuthService {
   constructor(
-    private readonly accounts: AuthAccountRepository,
+    private readonly accounts: PrismaAuthAccountRepository,
     private readonly registration: RegistrationProvider,
     private readonly emailVerification: EmailVerificationProvider,
     private readonly loginProvider: LoginProvider,

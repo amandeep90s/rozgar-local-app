@@ -2,10 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { accountDeletionBlockersSchema } from '@repo/contracts';
 import type { AccountDeletionBlockers } from '@repo/contracts';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
-import { AccountDeletionRepository } from '@/modules/account-deletion/repositories/account-deletion.repository.js';
 
 @Injectable()
-export class PrismaAccountDeletionRepository implements AccountDeletionRepository {
+export class PrismaAccountDeletionRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async getBlockers(userId: string): Promise<AccountDeletionBlockers> {

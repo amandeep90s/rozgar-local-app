@@ -1,6 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { GoogleAuthRepository } from '../repositories/google-auth.repository.js';
+import { PrismaGoogleAuthRepository } from '../repositories/prisma-google-auth.repository.js';
 import { GoogleIdentityProvider } from './google-identity.provider.js';
 import { GoogleAuthProvider } from './google-auth.provider.js';
 import { TokenProvider } from './token.provider.js';
@@ -31,7 +31,7 @@ describe('GoogleAuthProvider', () => {
       providers: [
         GoogleAuthProvider,
         { provide: GoogleIdentityProvider, useValue: google },
-        { provide: GoogleAuthRepository, useValue: accounts },
+        { provide: PrismaGoogleAuthRepository, useValue: accounts },
         { provide: TokenProvider, useValue: tokens },
       ],
     }).compile();

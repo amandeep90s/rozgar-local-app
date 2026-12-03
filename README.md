@@ -186,9 +186,9 @@ pnpm db:migrate
 migrations and use Prisma's `migrate deploy` for deployment. Master-data
 seeders in [packages/db/prisma/seeds](packages/db/prisma/seeds) populate job
 categories and skills. Locations are not seeded; profile selectors use
-server-side `country-state-city`. After dependencies are available,
-migrations are applied, and the Prisma client is generated, run from the
-repository root:
+server-side `country-state-city`. After dependencies are available and
+migrations are applied, run from the repository root. The seed command
+generates the Prisma client before seeding:
 
 ```sh
 npm --prefix packages/db run db:seed
@@ -212,6 +212,8 @@ evidence as potentially exposed, restrict access to the Cloudinary environment,
 and review and remediate existing assets and backups before accepting real data.
 Legacy records have no verified asset ID and cannot use the new reviewer access
 endpoint.
+The employer verification page reads the upload flag from the API and hides the
+upload form when disabled. The API independently enforces the flag.
 
 The new storage code requests Cloudinary `authenticated` delivery and records
 the asset ID for admin-only, audited, 60-second download URLs. Admin reviewers
@@ -228,6 +230,34 @@ checks and the end-to-end privacy review succeed. A signed URL is a bearer
 credential until it expires; do not log, share, or cache it. Verify Cloudinary's
 backup and CDN invalidation policies separately. When an upload outcome or
 cleanup cannot be confirmed, inspect the reported storage ID and remediate it.
+
+For isolated testing on another machine, set both flags in that machine's
+repository-root `.env` and restart the API:
+
+```dotenv
+CLOUDINARY_VERIFICATION_UPLOADS_ENABLED=true
+ADMIN_USER_SUSPENSION_ENABLED=true
+```
+
+Configure the test Cloudinary credentials in the same `.env`. Use only a
+disposable database, a separate Cloudinary environment, and synthetic files
+and test accounts. Keep both flags `false` outside the test environment until
+the required validation and privacy approvals are complete.
+
+On the validation machine, use a disposable database, separate Cloudinary
+environment, test accounts, and synthetic files only. Keep the flag disabled
+outside that environment until approval. Record results for:
+
+- Disabled uploads: the API rejects the upload and creates no provider asset.
+- Enabled uploads: upload an image and a PDF, submit for review, access them as
+  an admin, and confirm non-admin and wrong-employer access is denied.
+- Download security: verify unsigned access is denied and the signed URL stops
+  working after its advertised expiry; check audit records and blocked pop-ups.
+- Lifecycle: remove eligible evidence, verify provider deletion, exercise
+  rejected-evidence replacement and resubmission, and check error handling
+  during provider failures. Remove synthetic downloads and assets afterwards.
+- Privacy: document retention, backup and restore behavior, legacy-asset
+  remediation, and written approval before enabling real uploads.
 
 See the [revised PRD](docs/RozgarLocal-PRD-Revised.md) and
 [database reference](docs/database/tables/README.md) for the intended product

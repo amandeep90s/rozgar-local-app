@@ -8,7 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { OAuth2Client } from 'google-auth-library';
 import { z } from 'zod';
 import type { GoogleAuthRequest } from '@repo/contracts';
-import type { GoogleIdentity } from '../repositories/google-auth.repository.js';
+import type { GoogleIdentity } from '../auth.types.js';
 
 export const GOOGLE_FRESH_AUTH_MAX_AGE_SECONDS = 300;
 export const GOOGLE_FRESH_AUTH_CLOCK_SKEW_SECONDS = 30;

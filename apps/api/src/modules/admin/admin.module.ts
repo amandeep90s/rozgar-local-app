@@ -8,11 +8,6 @@ import { AdminAuthGuard } from '@/modules/admin/guards/admin-auth.guard.js';
 import { JobModerationAdminController } from '@/modules/admin/job-moderation-admin.controller.js';
 import { ReportReviewAdminController } from '@/modules/admin/report-review-admin.controller.js';
 import { UserSuspensionAdminController } from '@/modules/admin/user-suspension-admin.controller.js';
-import { AuditLogRepository } from '@/modules/admin/repositories/audit-log.repository.js';
-import { AdminDashboardRepository } from '@/modules/admin/repositories/admin-dashboard.repository.js';
-import { EmployerVerificationRepository } from '@/modules/admin/repositories/employer-verification.repository.js';
-import { JobModerationRepository } from '@/modules/admin/repositories/job-moderation.repository.js';
-import { ReportReviewRepository } from '@/modules/admin/repositories/report-review.repository.js';
 import { PrismaAuditLogRepository } from '@/modules/admin/repositories/prisma-audit-log.repository.js';
 import { PrismaAdminDashboardRepository } from '@/modules/admin/repositories/prisma-admin-dashboard.repository.js';
 import { PrismaEmployerVerificationRepository } from '@/modules/admin/repositories/prisma-employer-verification.repository.js';
@@ -45,11 +40,11 @@ import { AuthModule } from '@/modules/auth/auth.module.js';
     JobModerationAdminService,
     ReportReviewAdminService,
     AuditLogAdminService,
-    { provide: AdminDashboardRepository, useClass: PrismaAdminDashboardRepository },
-    { provide: EmployerVerificationRepository, useClass: PrismaEmployerVerificationRepository },
-    { provide: JobModerationRepository, useClass: PrismaJobModerationRepository },
-    { provide: ReportReviewRepository, useClass: PrismaReportReviewRepository },
-    { provide: AuditLogRepository, useClass: PrismaAuditLogRepository },
+    PrismaAdminDashboardRepository,
+    PrismaEmployerVerificationRepository,
+    PrismaJobModerationRepository,
+    PrismaReportReviewRepository,
+    PrismaAuditLogRepository,
   ],
 })
 export class AdminModule {}

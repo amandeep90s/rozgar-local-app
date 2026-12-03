@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
@@ -13,13 +13,17 @@ export type PrivateDocumentUpload = {
 export class PrivateDocumentStorage {
   constructor(private readonly config: ConfigService) {}
 
+  uploadsEnabled(): boolean {
+    return this.config.get<string>('CLOUDINARY_VERIFICATION_UPLOADS_ENABLED') === 'true';
+  }
+
   async upload(input: {
     employerId: string;
     originalName: string;
     mimeType: string;
     base64Data: string;
   }): Promise<PrivateDocumentUpload> {
-    if (this.config.get<string>('CLOUDINARY_VERIFICATION_UPLOADS_ENABLED') !== 'true') {
+    if (!this.uploadsEnabled()) {
       throw new ServiceUnavailableException(
         'Verification document uploads are disabled until private storage is validated.',
       );
@@ -182,7 +186,9 @@ export class PrivateDocumentStorage {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([key, value]) => `${key}=${value}`)
       .join('&');
-    const signature = createHmac('sha256', apiSecret).update(signaturePayload).digest('hex');
+    const signature = createHash('sha256')
+      .update(signaturePayload + apiSecret)
+      .digest('hex');
     const form = new URLSearchParams({
       ...params,
       api_key: apiKey,

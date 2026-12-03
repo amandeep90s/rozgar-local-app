@@ -56,7 +56,7 @@ export function EmployerJobList({ ownerId }: { ownerId: string }) {
             className={buttonVariants({
               variant: 'secondary',
               className:
-                'h-11 gap-2 self-start rounded-xl border-0 bg-white px-4 text-[#145b3a] shadow-sm hover:bg-emerald-50 sm:self-center',
+                'h-11 gap-2 self-start rounded-xl border-0 px-4 text-[#145b3a] shadow-sm sm:self-center',
             })}
           >
             <Plus className="size-4" aria-hidden="true" />

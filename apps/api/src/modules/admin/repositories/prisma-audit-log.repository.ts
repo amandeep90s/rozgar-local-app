@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { AdminAuditLogListResponse, AdminAuditLogQuery } from '@repo/contracts';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
-import { AuditLogRepository } from './audit-log.repository.js';
 
 @Injectable()
-export class PrismaAuditLogRepository implements AuditLogRepository {
+export class PrismaAuditLogRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(query: AdminAuditLogQuery): Promise<AdminAuditLogListResponse> {

@@ -37,9 +37,11 @@ const documentTypes: EmployerDocumentType[] = [
 export function EmployerVerification({
   verification,
   initialDocuments,
+  uploadsEnabled,
 }: {
   verification: EmployerVerificationResponse;
   initialDocuments: EmployerVerificationDocumentResponse[];
+  uploadsEnabled: boolean;
 }) {
   const t = useTranslations('Portal');
   const [documents, setDocuments] = useState(initialDocuments);
@@ -138,7 +140,7 @@ export function EmployerVerification({
   }
 
   const canDeleteDocuments = !['VERIFIED', 'SUSPENDED'].includes(verificationStatus);
-  const canUploadDocuments = verificationStatus !== 'SUSPENDED';
+  const canUploadDocuments = uploadsEnabled && verificationStatus !== 'SUSPENDED';
 
   return (
     <div className="space-y-6">
@@ -174,7 +176,7 @@ export function EmployerVerification({
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="flex items-start gap-3 rounded-2xl border border-auth-primary/15 bg-auth-primary/5 p-4 text-sm leading-6 text-auth-muted">
           <Info className="mt-0.5 size-4 shrink-0 text-auth-primary" aria-hidden="true" />
-          <p>{t('privateEvidenceNotice')}</p>
+          <p>{t(uploadsEnabled ? 'privateEvidenceNotice' : 'uploadUnavailable')}</p>
         </div>
         <p
           role="note"

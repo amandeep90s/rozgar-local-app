@@ -77,6 +77,7 @@ export const employerVerificationDocumentUploadSchema = z.strictObject({
 
 export const employerVerificationDocumentListResponseSchema = z.strictObject({
   documents: z.array(employerVerificationDocumentResponseSchema),
+  uploadsEnabled: z.boolean(),
 });
 
 export const employerProfileResponseSchema = z.strictObject({

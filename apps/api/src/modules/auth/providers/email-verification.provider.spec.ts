@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { AuthAccountRepository } from '@/modules/auth/repositories/auth-account.repository.js';
+import { PrismaAuthAccountRepository } from '@/modules/auth/repositories/prisma-auth-account.repository.js';
 import { EmailVerificationProvider } from './email-verification.provider.js';
 import { TokenProvider } from './token.provider.js';
 import { VerificationMailProvider } from './verification-mail.provider.js';
@@ -17,7 +17,7 @@ describe('EmailVerificationProvider', () => {
     const module = await Test.createTestingModule({
       providers: [
         EmailVerificationProvider,
-        { provide: AuthAccountRepository, useValue: accounts },
+        { provide: PrismaAuthAccountRepository, useValue: accounts },
         { provide: TokenProvider, useValue: tokens },
         { provide: VerificationMailProvider, useValue: mail },
       ],

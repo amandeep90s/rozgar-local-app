@@ -7,10 +7,9 @@ import type {
 } from '@repo/contracts';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
 import { localizeNotificationContent } from '@/modules/notifications/notification-content.js';
-import { NotificationsRepository } from '@/modules/notifications/repositories/notifications.repository.js';
 
 @Injectable()
-export class PrismaNotificationsRepository implements NotificationsRepository {
+export class PrismaNotificationsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(userId: string, query: NotificationsQuery): Promise<NotificationsListResponse> {

@@ -1,9 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/infrastructure/database/prisma.service.js';
-import { PasswordRecoveryRepository } from './password-recovery.repository.js';
 
 @Injectable()
-export class PrismaPasswordRecoveryRepository implements PasswordRecoveryRepository {
+export class PrismaPasswordRecoveryRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async findEligibleAccount(email: string): Promise<{ id: string } | null> {

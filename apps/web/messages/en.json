@@ -85,6 +85,9 @@
         "SALARY_HIGH": "Highest salary"
       },
       "search": "Search jobs",
+      "clearFilters": "Clear filters",
+      "showFilters": "Show filters",
+      "hideFilters": "Hide filters",
       "empty": "No active jobs match these filters.",
       "verifiedEmployer": "Verified employer",
       "locationUnspecified": "Location not specified",
@@ -291,7 +294,6 @@
     "profilePhotoRemoveTitle": "Remove your profile photo?",
     "profilePhotoRemoveDescription": "The photo will be removed from your profile and its Cloudinary image will be deleted.",
     "profilePhotoInvalid": "Choose a non-empty JPEG, PNG, or WebP image no larger than 5 MiB.",
-    "profilePhotoReadFailed": "The selected image could not be read. Choose it again and retry.",
     "profilePhotoAlt": "Your profile photo",
     "workspaceEmployer": "Employer workspace",
     "workspaceSeeker": "Job seeker workspace",
@@ -510,7 +512,7 @@
     "verificationLevel": "Verification level",
     "reason": "Reason",
     "note": "Reviewer note",
-    "uploadUnavailable": "Document submission is not available yet. This page shows verification status only.",
+    "uploadUnavailable": "Document uploads are currently unavailable.",
     "privateEvidenceNotice": "Business evidence is uploaded privately and may only be reviewed by authorized administrators.",
     "noAadhaarNotice": "Do not upload Aadhaar (masked or unmasked), Aadhaar numbers, or biometric information. Submit business documents only. If you upload identity information by mistake, remove it immediately.",
     "noAadhaarConfirmation": "I confirm this file is business evidence and contains no Aadhaar or biometric information.",
@@ -943,12 +945,11 @@
   },
   "Legal": {
     "backToHome": "Back to home",
-    "placeholderLabel": "Draft policy",
-    "placeholderNotice": "Draft for review, not a final policy. Before launch, the operator must confirm its legal identity, contact and grievance details, retention and deletion procedures, and have this document reviewed for applicable law.",
+    "legalReviewNotice": "Legal review and confirmation of the operator's identity, contact and grievance details, retention, and deletion procedures are pending before launch.",
     "terms": {
       "link": "Terms and conditions",
       "title": "Terms and conditions",
-      "intro": "These draft terms describe the proposed rules for using RozgarLocal, a platform connecting job seekers and employers with local opportunities.",
+      "intro": "These terms describe the rules for using RozgarLocal, a platform connecting job seekers and employers with local opportunities.",
       "acceptance": {
         "title": "Agreement to these terms",
         "body": "These terms apply to visitors, job seekers and employers using RozgarLocal. Review them and the privacy policy before using the service. If you do not agree to the final terms when published, do not use the service."
@@ -989,7 +990,7 @@
     "privacy": {
       "link": "Privacy policy",
       "title": "Privacy policy",
-      "intro": "This draft explains how RozgarLocal handles information for implemented features and identifies policies that must be finalized before launch.",
+      "intro": "This policy explains how RozgarLocal handles information for implemented features and identifies policies that must be finalized before launch.",
       "collection": {
         "title": "Information we may collect",
         "body": "Account information includes your name, email, selected role, account status and authentication records. Passwords are stored as hashes, not plaintext. If you use Google sign-in, the service receives a Google account identifier, verified email and, when provided, your name. Profiles may include phone, state, city, address, skills, experience and education, or business and contact details. We also process job listings, saved jobs, applications and optional messages, application status history, reports, notifications, and administrative review and audit records. Technical information may include session records, IP addresses and security or diagnostic logs."
